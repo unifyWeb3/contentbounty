@@ -592,3 +592,21 @@ def test_registry_protocol_constants_are_closed_sets(direct_vm, direct_deploy):
     assert constants["max_note_length"] == 200
     assert constants["max_subscriptions_per_account"] == 100
     assert constants["max_page_size"] == 50
+
+
+def test_source_address_is_stored_through_an_explicit_conversion():
+    """Live regression: the runtime rejects a decoded address in storage.
+
+    On Studionet a decoded address argument is not an ``Address`` instance,
+    and assigning it straight to an Address-typed storage field fails the
+    write. The contract must convert explicitly.
+    """
+    assert "self.source_contract = Address(str(address))" in SOURCE_TEXT
+    assert "self.source_contract = address" not in SOURCE_TEXT
+
+
+def test_address_checks_use_canonical_keys():
+    """Live regression: address equality must not depend on the representation."""
+    assert "self._address_key(gl.message.sender_address) == self._address_key(self.owner)" in SOURCE_TEXT
+    assert "self.source_contract == ZERO_ADDRESS" not in SOURCE_TEXT
+    assert "gl.get_contract_at(Address(self._address_key(self.source_contract)))" in SOURCE_TEXT

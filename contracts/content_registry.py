@@ -45,6 +45,7 @@ MAX_SUBSCRIPTIONS_PER_ACCOUNT = 100
 MAX_PAGE_SIZE = 50
 
 ZERO_ADDRESS = Address("0x0000000000000000000000000000000000000000")
+ZERO_ADDRESS_KEY = "0x0000000000000000000000000000000000000000"
 
 
 @allow_storage
@@ -95,8 +96,18 @@ class ContentRegistry(gl.Contract):
         except Exception:
             raise gl.vm.UserError("Invalid transaction datetime")
 
+    def _address_key(self, value) -> str:
+        """Canonical lowercase key for any address representation.
+
+        Storage may hand an address back as an ``Address`` or as its hex
+        string depending on the runner path, and a message sender may be
+        checksummed. Comparing canonical keys keeps the access checks correct
+        on every path instead of depending on one representation.
+        """
+        return str(value).lower()
+
     def _subscriber_key(self, account: Address) -> str:
-        return str(account).lower()
+        return self._address_key(account)
 
     def _fingerprint_key(self, account: Address, bounty_id: u256) -> str:
         return str(account).lower() + "|bounty|" + str(int(bounty_id))
@@ -105,7 +116,7 @@ class ContentRegistry(gl.Contract):
         return str(account).lower() + "|subscription|" + str(index)
 
     def _require_configured(self) -> None:
-        assert self.source_contract != ZERO_ADDRESS, "Source contract is not configured"
+        assert self._address_key(self.source_contract) != ZERO_ADDRESS_KEY, "Source contract is not configured"
 
     # ------------------------------------------------------------------
     # Owner configuration
@@ -114,10 +125,18 @@ class ContentRegistry(gl.Contract):
     @gl.public.write
     def set_source_contract(self, address: Address) -> None:
         """Point the registry at the bounty contract. Owner only, set once."""
-        assert gl.message.sender_address == self.owner, "Only the owner can configure the source"
-        assert self.source_contract == ZERO_ADDRESS, "Source contract is already configured"
-        assert address != ZERO_ADDRESS, "Source contract must not be the zero address"
-        self.source_contract = address
+        assert (
+            self._address_key(gl.message.sender_address) == self._address_key(self.owner)
+        ), "Only the owner can configure the source"
+        assert (
+            self._address_key(self.source_contract) == ZERO_ADDRESS_KEY
+        ), "Source contract is already configured"
+        assert self._address_key(address) != ZERO_ADDRESS_KEY, "Source contract must not be the zero address"
+        # The live runtime hands a decoded address argument back in its wire
+        # representation, which the storage layer rejects for an Address field.
+        # Converting explicitly keeps the write valid on chain and identical in
+        # Direct Mode.
+        self.source_contract = Address(str(address))
         self.configured_at = u256(self._now())
 
     # ------------------------------------------------------------------
@@ -175,7 +194,7 @@ class ContentRegistry(gl.Contract):
 
     def _source_view(self, method_name: str, *arguments):
         self._require_configured()
-        provider = gl.get_contract_at(self.source_contract)
+        provider = gl.get_contract_at(Address(self._address_key(self.source_contract)))
         view = provider.view(state=StorageType.LATEST_FINAL)
         return getattr(view, method_name)(*arguments)
 
@@ -272,7 +291,7 @@ class ContentRegistry(gl.Contract):
     @gl.public.view
     def resolve_bounty(self, bounty_id: u256) -> dict:
         """Read one bounty from the configured contract at finalized state."""
-        if self.source_contract == ZERO_ADDRESS:
+        if self._address_key(self.source_contract) == ZERO_ADDRESS_KEY:
             return self._unavailable_bounty(bounty_id, DETAIL_NOT_CONFIGURED)
         try:
             record = self._source_view("get_bounty", u256(int(bounty_id)))
@@ -299,7 +318,7 @@ class ContentRegistry(gl.Contract):
     @gl.public.view
     def resolve_submission(self, bounty_id: u256, submission_id: u256) -> dict:
         """Read one submission and prove it belongs to the requested bounty."""
-        if self.source_contract == ZERO_ADDRESS:
+        if self._address_key(self.source_contract) == ZERO_ADDRESS_KEY:
             return self._unavailable_submission(bounty_id, submission_id, DETAIL_NOT_CONFIGURED)
         try:
             record = self._source_view("get_submission", u256(int(submission_id)))
@@ -328,7 +347,7 @@ class ContentRegistry(gl.Contract):
         start = int(offset)
         page_size = int(limit)
         assert 0 < page_size <= MAX_PAGE_SIZE, "Invalid page size"
-        if self.source_contract == ZERO_ADDRESS:
+        if self._address_key(self.source_contract) == ZERO_ADDRESS_KEY:
             return {
                 "source_status": SOURCE_STATUS_UNAVAILABLE,
                 "source_detail": DETAIL_NOT_CONFIGURED,
