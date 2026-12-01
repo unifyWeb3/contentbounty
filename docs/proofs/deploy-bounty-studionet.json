@@ -1,0 +1,24 @@
+{
+  "network": "studionet",
+  "deployment_mode": "studio-simulated",
+  "chain_id": 61999,
+  "rpc_url": "https://studio.genlayer.com/api",
+  "explorer": "https://genlayer-explorer.vercel.app",
+  "contract_address": "0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6",
+  "transaction_hash": "0x279c93d408be3f00d6d0b65a791beba302da8933cbe394e2d03b67c4c8568656",
+  "source_path": "contracts/content_bounty.py",
+  "source_sha256": "d1d9a748649a7cb966fbe377f58baf16b1ab05e64b16fa879d4fdc32928e8a05",
+  "deployed_sha256": "d1d9a748649a7cb966fbe377f58baf16b1ab05e64b16fa879d4fdc32928e8a05",
+  "byte_identical": true,
+  "source_commit": "412fdd82149ebfda967338d5d58c8c73c21eac3f",
+  "working_tree_dirty": true,
+  "deployer_address": "0xcc8Ac54d9d5E18B06a6c7d59538c53c318Ee70F4",
+  "gas": "30000000",
+  "fee_value_wei": "100000000000010352",
+  "receipt": {
+    "statusName": "FINALIZED",
+    "resultName": "MAJORITY_AGREE",
+    "executionResultName": "FINISHED_WITH_RETURN"
+  },
+  "recorded_at": "2026-12-01T06:40:11.662Z"
+}

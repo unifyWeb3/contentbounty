@@ -2,7 +2,12 @@
   "scripts": {
     "lint:contract": ".venv/bin/genvm-lint lint contracts/content_bounty.py",
     "check:contract": "bash scripts/check_contract.sh",
+    "check:contract:registry": "GENVM_VERSION=v0.2.16 GENVM_REPO=genlayerlabs/genvm .venv/bin/genvm-lint check contracts/content_registry.py",
     "test:contract": ".venv/bin/pytest tests/direct -v",
+    "test:contract:registry": ".venv/bin/pytest tests/direct-registry -v",
+    "network:health": "node scripts/network-health.mjs",
+    "deploy": "node deploy.mjs",
+    "live:v3": "node scripts/live-v3.mjs",
     "test:evidence": ".venv/bin/pytest tests/unit/test_prepare_evidence.py -v",
     "test:network": "node --test tests/js/network_selection.test.mjs tests/js/live_proof_mode.test.mjs tests/js/frontend_bundle.test.mjs tests/js/deployer_guard.test.mjs",
     "test:lifecycle": "node --test tests/js/live_lifecycle.test.mjs tests/js/live_proof_store.test.mjs tests/js/live_proof_export.test.mjs tests/js/live_adversarial_fixture.test.mjs tests/js/live_deployment_recovery.test.mjs tests/js/live_run_preflight.test.mjs tests/js/live_mutation_state.test.mjs tests/js/live_scenario_recovery.test.mjs tests/js/live_scenario_executor.test.mjs tests/js/live_scenario_deadline_executor.test.mjs tests/js/live_consensus_recovery.test.mjs tests/js/live_provenance.test.mjs",
@@ -15,7 +20,7 @@
     "verify:live-proof:online": "node scripts/verify_live_proof_online.mjs docs/proofs/bradbury-persistent-proof-v1.json"
   },
   "dependencies": {
-    "genlayer-js": "^1.1.8"
+    "genlayer-js": "2.2.0"
   },
   "overrides": {
     "brace-expansion": "1.1.18",

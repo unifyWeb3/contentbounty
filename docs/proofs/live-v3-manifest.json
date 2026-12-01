@@ -1,0 +1,183 @@
+{
+  "prepared_at": "2026-12-01T07:39:21.395Z",
+  "network": "studionet",
+  "chain_id": 61999,
+  "bounty_contract": "0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6",
+  "bounty_deployment_tx": "0x279c93d408be3f00d6d0b65a791beba302da8933cbe394e2d03b67c4c8568656",
+  "registry_contract": "0x83d5fA3587b11D435c0E76CF5B9f067450E5B762",
+  "bounty_order": [
+    "expiry",
+    "approve",
+    "reject",
+    "partial",
+    "dispute"
+  ],
+  "bounties": {
+    "expiry": {
+      "bounty_id": 0,
+      "claim_tag": "cb-416742dad2620f1600a6",
+      "title": "EXPIRY: fund an unclaimed translation bounty",
+      "description": "This bounty is deliberately never submitted to. Its escrow must be refundable to the poster after the submission window and evaluation grace elapse.",
+      "rubric": [
+        {
+          "id": "translation",
+          "requirement": "The evidence contains a completed translation of the protocol glossary.",
+          "weight": 1,
+          "kind": "BINARY"
+        }
+      ],
+      "policy": {
+        "challenge_window_seconds": 300,
+        "appeal_window_seconds": 300,
+        "min_score_percent": 100,
+        "partial_credit": false
+      },
+      "submissionWindow": 300,
+      "evaluationGrace": 300,
+      "reward": "5000000000000000000"
+    },
+    "approve": {
+      "bounty_id": 1,
+      "claim_tag": "cb-8f40156e4a51f659886d",
+      "title": "APPROVE: publish the ContentBounty v3 release notes",
+      "description": "Two independent sources must both state that the v3 release notes were published on 2026-12-01. This exercises a multi-source bundle evaluated by validators.",
+      "rubric": [
+        {
+          "id": "release-notes",
+          "requirement": "The evidence states that the ContentBounty v3 release notes were published on 2026-12-01.",
+          "weight": 1,
+          "kind": "BINARY"
+        }
+      ],
+      "policy": {
+        "challenge_window_seconds": 300,
+        "appeal_window_seconds": 300,
+        "min_score_percent": 100,
+        "partial_credit": false
+      },
+      "submissionWindow": 3600,
+      "evaluationGrace": 3600,
+      "reward": "5000000000000000000",
+      "files": {
+        "approve-a1.md": {
+          "path": "docs/proofs/evidence/approve-a1.md",
+          "sha256": "029128defdd61b519ab0188dd4d06e088a1a954af841fc630dc46a3e1f162b85"
+        },
+        "approve-a2.md": {
+          "path": "docs/proofs/evidence/approve-a2.md",
+          "sha256": "40243f8aaab5b91169fab64c67c5aa0470c978f5fc3382ba0fafcfc05e2882e5"
+        }
+      }
+    },
+    "reject": {
+      "bounty_id": 2,
+      "claim_tag": "cb-a588a6d3961578f56501",
+      "title": "REJECT: produce a signed contributor release",
+      "description": "The evidence deliberately states that no signed release exists, so the binary criterion must earn zero credit and the submission must be rejected.",
+      "rubric": [
+        {
+          "id": "signed-release",
+          "requirement": "The evidence contains a signed contributor release statement.",
+          "weight": 1,
+          "kind": "BINARY"
+        }
+      ],
+      "policy": {
+        "challenge_window_seconds": 300,
+        "appeal_window_seconds": 300,
+        "min_score_percent": 100,
+        "partial_credit": false
+      },
+      "submissionWindow": 3600,
+      "evaluationGrace": 3600,
+      "reward": "5000000000000000000",
+      "files": {
+        "reject-b1.md": {
+          "path": "docs/proofs/evidence/reject-b1.md",
+          "sha256": "bbca9e2c8e85f2294214a8777d6022c5a12ec18b0d5662dd1ba9e1575750195b"
+        }
+      }
+    },
+    "partial": {
+      "bounty_id": 3,
+      "claim_tag": "cb-d918636b4df15ac48eb6",
+      "title": "PARTIAL: benchmark table without a security audit",
+      "description": "One weighted criterion is satisfied and one is explicitly absent. The deterministic score is 50 percent, below the 80 percent threshold, so partial credit pays half the reward and refunds the rest.",
+      "rubric": [
+        {
+          "id": "benchmark-table",
+          "requirement": "The evidence includes a benchmark table with latency numbers.",
+          "weight": 1,
+          "kind": "BINARY"
+        },
+        {
+          "id": "security-audit",
+          "requirement": "The evidence includes a security audit report.",
+          "weight": 1,
+          "kind": "PARTIAL"
+        }
+      ],
+      "policy": {
+        "challenge_window_seconds": 300,
+        "appeal_window_seconds": 300,
+        "min_score_percent": 80,
+        "partial_credit": true
+      },
+      "submissionWindow": 3600,
+      "evaluationGrace": 3600,
+      "reward": "5000000000000000000",
+      "files": {
+        "partial-c1.md": {
+          "path": "docs/proofs/evidence/partial-c1.md",
+          "sha256": "af22f902830b268ea11cc892aeab5e00c5984e90d34909ea33e4aef14d478298"
+        }
+      }
+    },
+    "dispute": {
+      "bounty_id": 4,
+      "claim_tag": "cb-877f7a3b03b478f4de10",
+      "title": "DISPUTE: independently verified dataset claim",
+      "description": "The submission asserts an independent verification. A challenge disputes the assertion, the creator appeals, and the challenger escalates the ladder to its third and final round.",
+      "rubric": [
+        {
+          "id": "verified-dataset",
+          "requirement": "The evidence states that the dataset was independently verified on 2026-11-30.",
+          "weight": 1,
+          "kind": "BINARY"
+        }
+      ],
+      "policy": {
+        "challenge_window_seconds": 1800,
+        "appeal_window_seconds": 1800,
+        "min_score_percent": 100,
+        "partial_credit": false
+      },
+      "submissionWindow": 3600,
+      "evaluationGrace": 3600,
+      "reward": "5000000000000000000",
+      "files": {
+        "dispute-d1.md": {
+          "path": "docs/proofs/evidence/dispute-d1.md",
+          "sha256": "8f20fbb4d349ab4dfd1b4c772bb339fa6c8f3b7de23d10d6baa4c70575a550b8"
+        },
+        "challenge-1.md": {
+          "path": "docs/proofs/evidence/challenge-1.md",
+          "sha256": "2de80fabba8c555db563683a3b603023bdd2e0e1af6efacbe7cae56d2198bfdd"
+        },
+        "appeal-2.md": {
+          "path": "docs/proofs/evidence/appeal-2.md",
+          "sha256": "18cf28ac8d316a10998fc3ec2c26d74a28ea8fbd06be717c53ee5a2c8803d779"
+        },
+        "escalation-3.md": {
+          "path": "docs/proofs/evidence/escalation-3.md",
+          "sha256": "c10e241fe0da370fdf48e1eaf30c02985ab29591de2f4ec313008987120060b8"
+        }
+      }
+    }
+  },
+  "actors": {
+    "poster": "0x7f82d071f19565c17677D8aFd06302EF8E56A800",
+    "creator": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+    "challenger": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b"
+  }
+}
