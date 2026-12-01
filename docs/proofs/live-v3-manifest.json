@@ -1,10 +1,10 @@
 {
-  "prepared_at": "2026-12-01T07:39:21.395Z",
+  "prepared_at": "2026-12-01T22:14:55.620Z",
   "network": "studionet",
   "chain_id": 61999,
   "bounty_contract": "0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6",
   "bounty_deployment_tx": "0x279c93d408be3f00d6d0b65a791beba302da8933cbe394e2d03b67c4c8568656",
-  "registry_contract": "0x83d5fA3587b11D435c0E76CF5B9f067450E5B762",
+  "registry_contract": "0x50aF8eFCBc57d432EE43509763c9e5bDD48807d7",
   "bounty_order": [
     "expiry",
     "approve",
