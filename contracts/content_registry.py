@@ -1,4 +1,4 @@
-# v1.0.0
+# v1.1.0
 # { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }
 
 """Read-only index for ContentBounty deployments.
@@ -14,6 +14,16 @@ through `gl.get_contract_at(...).view(state=StorageType.LATEST_FINAL)`, so the
 registry can only ever report finalized bounty state. Every failure mode is
 collapsed into the deterministic `SOURCE_UNAVAILABLE` result; a failed read
 never raises out of a resolve view and never fabricates data.
+
+Measured on Studionet (2026-12-02): a source contract that rejects a request
+(for example `get_bounty` for an id that does not exist) does not raise a
+catchable Python exception in the caller. The revert aborts the whole registry
+execution, so `try/except` around the call cannot intercept it. The registry
+therefore never asks the source for a record that cannot exist: it reads the
+source's count views first, which never reject, and answers `BOUNTY_NOT_FOUND`
+or `SUBMISSION_NOT_FOUND` without touching the detail view. A source contract
+that is missing entirely cannot be guarded against this way; the revert then
+aborts the registry call and the caller sees a failed transaction.
 """
 
 from dataclasses import dataclass
@@ -23,7 +33,7 @@ from genlayer import *
 from genlayer.py.public_abi import StorageType
 
 
-REGISTRY_VERSION = "content-bounty-registry-v1"
+REGISTRY_VERSION = "content-bounty-registry-v1.1"
 
 SOURCE_STATUS_OK = "OK"
 SOURCE_STATUS_UNAVAILABLE = "SOURCE_UNAVAILABLE"
@@ -32,12 +42,16 @@ DETAIL_NOT_CONFIGURED = "NOT_CONFIGURED"
 DETAIL_CALL_FAILED = "CALL_FAILED"
 DETAIL_INVALID_SOURCE_SHAPE = "INVALID_SOURCE_SHAPE"
 DETAIL_SUBMISSION_NOT_IN_BOUNTY = "SUBMISSION_NOT_IN_BOUNTY"
+DETAIL_BOUNTY_NOT_FOUND = "BOUNTY_NOT_FOUND"
+DETAIL_SUBMISSION_NOT_FOUND = "SUBMISSION_NOT_FOUND"
 
 SOURCE_DETAILS = (
     DETAIL_NOT_CONFIGURED,
     DETAIL_CALL_FAILED,
     DETAIL_INVALID_SOURCE_SHAPE,
     DETAIL_SUBMISSION_NOT_IN_BOUNTY,
+    DETAIL_BOUNTY_NOT_FOUND,
+    DETAIL_SUBMISSION_NOT_FOUND,
 )
 
 MAX_NOTE_LENGTH = 200
@@ -198,6 +212,25 @@ class ContentRegistry(gl.Contract):
         view = provider.view(state=StorageType.LATEST_FINAL)
         return getattr(view, method_name)(*arguments)
 
+    def _source_count(self, method_name: str):
+        """Read a source count view, or None when the count is unavailable.
+
+        The count views on the bounty contract never reject a request, so they
+        are the only safe way to learn whether a record exists before asking
+        for it. A source contract that rejects a request aborts the whole
+        registry execution on the live runtime instead of raising a catchable
+        exception, so the registry must never call a detail view for a record
+        that cannot exist.
+        """
+        try:
+            value = self._source_view(method_name)
+        except Exception:
+            return None
+        try:
+            return int(value)
+        except Exception:
+            return None
+
     def _unavailable_bounty(self, bounty_id: u256, detail: str) -> dict:
         return {
             "source_status": SOURCE_STATUS_UNAVAILABLE,
@@ -293,6 +326,11 @@ class ContentRegistry(gl.Contract):
         """Read one bounty from the configured contract at finalized state."""
         if self._address_key(self.source_contract) == ZERO_ADDRESS_KEY:
             return self._unavailable_bounty(bounty_id, DETAIL_NOT_CONFIGURED)
+        bounty_count = self._source_count("get_bounty_count")
+        if bounty_count is None:
+            return self._unavailable_bounty(bounty_id, DETAIL_CALL_FAILED)
+        if int(bounty_id) >= bounty_count:
+            return self._unavailable_bounty(bounty_id, DETAIL_BOUNTY_NOT_FOUND)
         try:
             record = self._source_view("get_bounty", u256(int(bounty_id)))
         except Exception:
@@ -320,6 +358,16 @@ class ContentRegistry(gl.Contract):
         """Read one submission and prove it belongs to the requested bounty."""
         if self._address_key(self.source_contract) == ZERO_ADDRESS_KEY:
             return self._unavailable_submission(bounty_id, submission_id, DETAIL_NOT_CONFIGURED)
+        bounty_count = self._source_count("get_bounty_count")
+        if bounty_count is None:
+            return self._unavailable_submission(bounty_id, submission_id, DETAIL_CALL_FAILED)
+        if int(bounty_id) >= bounty_count:
+            return self._unavailable_submission(bounty_id, submission_id, DETAIL_BOUNTY_NOT_FOUND)
+        submission_count = self._source_count("get_submission_count")
+        if submission_count is None:
+            return self._unavailable_submission(bounty_id, submission_id, DETAIL_CALL_FAILED)
+        if int(submission_id) >= submission_count:
+            return self._unavailable_submission(bounty_id, submission_id, DETAIL_SUBMISSION_NOT_FOUND)
         try:
             record = self._source_view("get_submission", u256(int(submission_id)))
         except Exception:

@@ -75,6 +75,9 @@ def install_source(
     bounty_error=None,
     submission_error=None,
     page_error=None,
+    bounty_count=8,
+    submission_count=4,
+    count_error=None,
 ):
     """Install a deterministic cross-contract provider and record every call."""
     calls = []
@@ -82,11 +85,15 @@ def install_source(
         "bounty": BOUNTY if bounty is _UNSET else bounty,
         "submission": SUBMISSION if submission is _UNSET else submission,
         "page": [BOUNTY] if page is _UNSET else page,
+        "bounty_count": bounty_count,
+        "submission_count": submission_count,
     }
     errors = {
         "bounty": bounty_error,
         "submission": submission_error,
         "page": page_error,
+        "bounty_count": count_error,
+        "submission_count": count_error,
     }
 
     def hook(_vm, request):
@@ -108,6 +115,10 @@ def install_source(
             kind = "submission"
         elif method == "get_bounties_page":
             kind = "page"
+        elif method == "get_bounty_count":
+            kind = "bounty_count"
+        elif method == "get_submission_count":
+            kind = "submission_count"
         if mode == "raise":
             raise RuntimeError("transport reset")
         if mode == "user_error":
@@ -139,7 +150,7 @@ def test_deploy_records_the_deployer_as_the_owner(direct_vm, direct_deploy):
     assert config["source_contract"] == ZERO_ADDRESS
     assert config["configured_at"] == 0
     assert config["subscription_count"] == 0
-    assert config["registry_version"] == "content-bounty-registry-v1"
+    assert config["registry_version"] == "content-bounty-registry-v1.1"
 
 
 def test_non_owner_cannot_configure_the_source(direct_vm, direct_deploy, direct_alice):
@@ -346,11 +357,11 @@ def test_resolve_bounty_reads_finalized_state_and_maps_every_field(direct_vm, di
     assert record["partial_credit"] is True
     assert record["has_winner"] is False
     assert record["has_provisional_winner"] is False
-    assert len(calls) == 1
-    assert calls[0]["address"] == canonical_address(SOURCE_ADDRESS)
-    assert calls[0]["state"] == 1  # StorageType.LATEST_FINAL
-    assert calls[0]["method"] == "get_bounty"
-    assert [int(argument) for argument in calls[0]["args"]] == [7]
+    assert [call["method"] for call in calls] == ["get_bounty_count", "get_bounty"]
+    for call in calls:
+        assert call["address"] == canonical_address(SOURCE_ADDRESS)
+        assert call["state"] == 1  # StorageType.LATEST_FINAL
+    assert [int(argument) for argument in calls[1]["args"]] == [7]
 
 
 def test_resolve_submission_reads_finalized_state(direct_vm, direct_deploy):
@@ -366,19 +377,81 @@ def test_resolve_submission_reads_finalized_state(direct_vm, direct_deploy):
     assert record["decision"] == "APPROVE"
     assert record["score_percent"] == 100
     assert record["verdict_code"] == "ALL_CRITERIA_MET"
-    assert calls[0]["state"] == 1
-    assert calls[0]["method"] == "get_submission"
-    assert [int(argument) for argument in calls[0]["args"]] == [3]
+    assert [call["method"] for call in calls] == [
+        "get_bounty_count",
+        "get_submission_count",
+        "get_submission",
+    ]
+    assert calls[2]["state"] == 1
+    assert [int(argument) for argument in calls[2]["args"]] == [3]
 
 
 def test_resolve_submission_rejects_a_bounty_mismatch(direct_vm, direct_deploy):
     contract = direct_deploy(CONTRACT)
     contract.set_source_contract(canonical_address(SOURCE_ADDRESS))
-    install_source(direct_vm)
+    install_source(direct_vm, bounty_count=100)
     record = contract.resolve_submission(99, 3)
     assert record["source_status"] == "SOURCE_UNAVAILABLE"
     assert record["source_detail"] == "SUBMISSION_NOT_IN_BOUNTY"
     assert record["decision"] == ""
+
+
+def test_resolve_bounty_never_asks_the_source_for_a_record_that_cannot_exist(
+    direct_vm, direct_deploy
+):
+    """Live regression: a source revert aborts the whole registry execution.
+
+    Measured on Studionet: `resolve_bounty(bounty_count)` aborted the
+    transaction instead of returning SOURCE_UNAVAILABLE, because the source
+    contract rejects the request and the rejection cannot be caught. The
+    registry must answer from the count views alone.
+    """
+    contract = direct_deploy(CONTRACT)
+    contract.set_source_contract(canonical_address(SOURCE_ADDRESS))
+    calls = install_source(direct_vm, bounty_count=8)
+    record = contract.resolve_bounty(8)
+    assert record["source_status"] == "SOURCE_UNAVAILABLE"
+    assert record["source_detail"] == "BOUNTY_NOT_FOUND"
+    assert record["title"] == ""
+    assert [call["method"] for call in calls] == ["get_bounty_count"]
+
+
+def test_resolve_submission_never_asks_the_source_for_a_record_that_cannot_exist(
+    direct_vm, direct_deploy
+):
+    contract = direct_deploy(CONTRACT)
+    contract.set_source_contract(canonical_address(SOURCE_ADDRESS))
+    calls = install_source(direct_vm, bounty_count=8, submission_count=4)
+    record = contract.resolve_submission(2, 4)
+    assert record["source_status"] == "SOURCE_UNAVAILABLE"
+    assert record["source_detail"] == "SUBMISSION_NOT_FOUND"
+    assert record["decision"] == ""
+    assert [call["method"] for call in calls] == ["get_bounty_count", "get_submission_count"]
+
+
+def test_resolve_submission_reports_a_missing_bounty_before_the_submission(
+    direct_vm, direct_deploy
+):
+    contract = direct_deploy(CONTRACT)
+    contract.set_source_contract(canonical_address(SOURCE_ADDRESS))
+    calls = install_source(direct_vm, bounty_count=8, submission_count=4)
+    record = contract.resolve_submission(99, 1)
+    assert record["source_status"] == "SOURCE_UNAVAILABLE"
+    assert record["source_detail"] == "BOUNTY_NOT_FOUND"
+    assert [call["method"] for call in calls] == ["get_bounty_count"]
+
+
+def test_unreadable_counts_degrade_to_call_failed(direct_vm, direct_deploy):
+    contract = direct_deploy(CONTRACT)
+    contract.set_source_contract(canonical_address(SOURCE_ADDRESS))
+    calls = install_source(direct_vm, count_error="count unavailable")
+    bounty = contract.resolve_bounty(7)
+    assert bounty["source_status"] == "SOURCE_UNAVAILABLE"
+    assert bounty["source_detail"] == "CALL_FAILED"
+    submission = contract.resolve_submission(7, 3)
+    assert submission["source_status"] == "SOURCE_UNAVAILABLE"
+    assert submission["source_detail"] == "CALL_FAILED"
+    assert all(call["method"] in ("get_bounty_count", "get_submission_count") for call in calls)
 
 
 def test_resolve_bounty_page_maps_a_list(direct_vm, direct_deploy):
@@ -575,19 +648,21 @@ def test_registry_write_and_view_surface():
 def test_registry_header_is_pinned_to_the_required_runner():
     first_lines = SOURCE_TEXT.splitlines()[:3]
     assert first_lines[1] == '# { "Depends": "py-genlayer:1jb45aa8ynh2a9c9xn3b7qqh8sm5q93hwfp7jqmwsfhh8jpz09h6" }'
-    assert first_lines[0].startswith("# v1.0.0")
+    assert first_lines[0].startswith("# v1.1.0")
 
 
 def test_registry_protocol_constants_are_closed_sets(direct_vm, direct_deploy):
     contract = direct_deploy(CONTRACT)
     constants = contract.get_protocol_constants()
-    assert constants["registry_version"] == "content-bounty-registry-v1"
+    assert constants["registry_version"] == "content-bounty-registry-v1.1"
     assert constants["source_statuses"] == ["OK", "SOURCE_UNAVAILABLE"]
     assert constants["source_details"] == [
         "NOT_CONFIGURED",
         "CALL_FAILED",
         "INVALID_SOURCE_SHAPE",
         "SUBMISSION_NOT_IN_BOUNTY",
+        "BOUNTY_NOT_FOUND",
+        "SUBMISSION_NOT_FOUND",
     ]
     assert constants["max_note_length"] == 200
     assert constants["max_subscriptions_per_account"] == 100
