@@ -3,14 +3,14 @@
   "deployment_mode": "studio-simulated",
   "chain_id": 61999,
   "rpc_url": "https://studio.genlayer.com/api",
-  "explorer": "https://genlayer-explorer.vercel.app",
-  "contract_address": "0x50aF8eFCBc57d432EE43509763c9e5bDD48807d7",
-  "transaction_hash": "0x2e4e8b3a7c39a099d0f2a89b186ff7a121abfc23beb31bc03bc217fd6eea4bc0",
+  "explorer": "https://explorer-studio.genlayer.com",
+  "contract_address": "0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE",
+  "transaction_hash": "0xc5a5891cdf91fcd8f8336b74778154664aab40a7b0b9daa64258c6c57ff05eea",
   "source_path": "contracts/content_registry.py",
-  "source_sha256": "343b8dcbe891c55c51b110f41e779d4dd1ac7966278ca0849f1905cb72947b71",
-  "deployed_sha256": "343b8dcbe891c55c51b110f41e779d4dd1ac7966278ca0849f1905cb72947b71",
+  "source_sha256": "0e557f377958496cc4421bcdfdbe245ddeaa28fbb143946a8a109b36d7fe43f4",
+  "deployed_sha256": "0e557f377958496cc4421bcdfdbe245ddeaa28fbb143946a8a109b36d7fe43f4",
   "byte_identical": true,
-  "source_commit": "ccd2800269266e24d52c27db99c93b419a192e57",
+  "source_commit": "bbcaf0b4f0824620fc3a513831360ffa2a30c785",
   "working_tree_dirty": true,
   "deployer_address": "0xcc8Ac54d9d5E18B06a6c7d59538c53c318Ee70F4",
   "gas": "30000000",
@@ -20,5 +20,5 @@
     "resultName": "MAJORITY_AGREE",
     "executionResultName": "FINISHED_WITH_RETURN"
   },
-  "recorded_at": "2026-12-01T22:14:05.413Z"
+  "recorded_at": "2026-12-02T05:05:14.049Z"
 }

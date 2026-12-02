@@ -1,0 +1,24 @@
+{
+  "network": "studioDevnet",
+  "deployment_mode": "studio-simulated",
+  "chain_id": 61997,
+  "rpc_url": "https://studio-dev.genlayer.com/api",
+  "explorer": "https://explorer-studio-dev.genlayer.com",
+  "contract_address": "0x6C9d588ad57654c427752EC6476f9e052E8c81E1",
+  "transaction_hash": "0xa3780dc20441fbfcff0deb1fad5e6caeb846cdff0d676f2360899e0f7e51eb3e",
+  "source_path": "contracts/content_registry.py",
+  "source_sha256": "0e557f377958496cc4421bcdfdbe245ddeaa28fbb143946a8a109b36d7fe43f4",
+  "deployed_sha256": "0e557f377958496cc4421bcdfdbe245ddeaa28fbb143946a8a109b36d7fe43f4",
+  "byte_identical": true,
+  "source_commit": "bbcaf0b4f0824620fc3a513831360ffa2a30c785",
+  "working_tree_dirty": true,
+  "deployer_address": "0xcc8Ac54d9d5E18B06a6c7d59538c53c318Ee70F4",
+  "gas": "30000000",
+  "fee_value_wei": "100000000000010352",
+  "receipt": {
+    "statusName": "FINALIZED",
+    "resultName": "MAJORITY_AGREE",
+    "executionResultName": "FINISHED_WITH_RETURN"
+  },
+  "recorded_at": "2026-12-02T05:06:24.247Z"
+}

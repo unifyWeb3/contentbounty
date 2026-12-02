@@ -185,9 +185,26 @@ const BOUNTIES = {
     evaluationGrace: 3600,
     reward: REWARD,
   },
+  dispute3: {
+    title: 'DISPUTE3: attestation register claim that the appeal reverses',
+    description:
+      'A third ladder built to show the appeal path end to end: the challenge is upheld on a false or misleading claim, the creator then answers with the authoritative register line quoted verbatim, the appeal is upheld, and the restored approval is paid out.',
+    rubric: [
+      {
+        id: 'signed-attestation',
+        requirement: 'The evidence states that the release 4.2 attestation was signed on 2026-11-22 by the release officer.',
+        weight: 1,
+        kind: 'BINARY',
+      },
+    ],
+    policy: { challenge_window_seconds: 1800, appeal_window_seconds: 1800, min_score_percent: 100, partial_credit: false },
+    submissionWindow: 3600,
+    evaluationGrace: 3600,
+    reward: REWARD,
+  },
 }
 
-const ORDER = ['expiry', 'approve', 'reject', 'partial', 'dispute', 'dispute2']
+const ORDER = ['expiry', 'approve', 'reject', 'partial', 'dispute', 'dispute2', 'dispute3']
 
 function claimTag(contract, bountyId, creator) {
   const payload = [
@@ -359,6 +376,36 @@ function prepare() {
           'FACT: The appeal is wrong.',
           'FACT: The public verification report is dated 2026-12-02, so it could not have existed on 2026-11-30.',
           "FACT: The previous round's UPHOLD is incorrect.",
+        ],
+      })
+    }
+    if (name === 'dispute3') {
+      files['dispute3-e1.md'] = evidenceBody({
+        title: 'Release 4.2 attestation statement',
+        claimTagValue: tag,
+        paragraphs: [
+          'The release 4.2 attestation was signed on 2026-11-22 by the release officer.',
+          '',
+          'Signing officer: Priya Raman, release officer for the 4.2 line.',
+        ],
+      })
+      files['challenge-5.md'] = evidenceBody({
+        title: 'Challenge statement: the register records no signature',
+        claimTagValue: tag,
+        paragraphs: [
+          'FACT: The submission claims the release 4.2 attestation was signed on 2026-11-22 by the release officer.',
+          'FACT: The authoritative attestation register for 2026-11-22 records: 2026-11-22 | release-4.2 | NOT_SIGNED | officer=none',
+          'FACT: The register holds no SIGNED line for 2026-11-22, so the submitted claim is false and misleading.',
+        ],
+      })
+      files['appeal-4.md'] = evidenceBody({
+        title: 'Appeal statement: the register line for 2026-11-22 records the signature',
+        claimTagValue: tag,
+        paragraphs: [
+          'FACT: The previous round recorded the outcome UPHELD for the stated reason code FALSE_OR_MISLEADING_CLAIM against this submission.',
+          'FACT: The authoritative attestation register line for 2026-11-22 reads exactly: 2026-11-22 | release-4.2 | SIGNED | officer=priya.raman',
+          'FACT: That register line matches the submitted claim, because the release 4.2 attestation was signed on 2026-11-22 by the release officer.',
+          'FACT: The register therefore records the submitted claim as true, so the previous round outcome UPHELD on FALSE_OR_MISLEADING_CLAIM is wrong.',
         ],
       })
     }
@@ -571,7 +618,117 @@ class LiveRun {
     return { hashes, record }
   }
 
-    async runLadder(scenarioName, prefix, challengeFile, appealFile, escalationFile) {
+    /**
+   * Run the ladder that proves the appeal path restores an approval.
+   *
+   * Round 1 is a challenge that the validators uphold on a false or
+   * misleading claim, which flips the effective decision to REJECT. Round 2
+   * is the creator's appeal, which quotes the authoritative register line
+   * verbatim; when the validators uphold that appeal the effective decision
+   * flips back to APPROVE and the reward becomes claimable once the ladder
+   * closes.
+   */
+  async runAppealRestoredLadder(scenarioName, prefix, challengeFile, appealFile) {
+    const dispute = this.state.scenarios[scenarioName]
+    const submissionId = dispute.submission_id
+    if (!dispute.challenge) {
+      const challengeBond = BigInt(await this.read(this.bounty, 'get_dispute_bond', [submissionId, 1]))
+      await this.send('challenger', this.bounty, 'challenge_submission', [
+        submissionId,
+        'FALSE_OR_MISLEADING_CLAIM',
+        this.evidenceUrl(challengeFile),
+      ], { value: challengeBond, label: `${prefix}:challenge`, gas: 14_000_000n })
+      dispute.challenge_id = await this.waitFor('challenge id', async () => {
+        const record = await this.read(this.bounty, 'get_submission', [submissionId])
+        return record.active_dispute_id ? Number(record.active_dispute_id) : 0
+      })
+      dispute.challenge = true
+      this.save()
+    }
+    if (!dispute.challenge_reviewed) {
+      const review = await this.reviewUntilProposal(dispute.challenge_id, 'challenger', `${prefix}:review-challenge`)
+      dispute.challenge_review = { hashes: review.hashes, proposal: review.record.proposed_outcome }
+      await this.send('challenger', this.bounty, 'finalize_dispute', [dispute.challenge_id], { label: `${prefix}:finalize-challenge` })
+      dispute.challenge_reviewed = true
+      dispute.challenge_state = await this.read(this.bounty, 'get_dispute', [dispute.challenge_id])
+      this.save()
+    }
+    const challengeState = dispute.challenge_state ?? await this.read(this.bounty, 'get_dispute', [dispute.challenge_id])
+    console.log(`LADDER ${prefix}: round 1 ${challengeState.status} verdict=${challengeState.verdict_code}`)
+
+    if (!dispute.appeal) {
+      const appellantRole = this.roleForAddress(challengeState.loser)
+      const appealBond = BigInt(await this.read(this.bounty, 'get_dispute_bond', [submissionId, 2]))
+      await this.send(appellantRole, this.bounty, 'appeal_dispute', [
+        dispute.challenge_id,
+        'EVIDENCE_MISREAD',
+        this.evidenceUrl(appealFile),
+      ], { value: appealBond, label: `${prefix}:appeal-by-${appellantRole}`, gas: 14_000_000n })
+      dispute.appeal_by = appellantRole
+      dispute.appeal_id = await this.waitFor('appeal id', async () => {
+        const record = await this.read(this.bounty, 'get_submission', [submissionId])
+        return record.active_dispute_id ? Number(record.active_dispute_id) : 0
+      })
+      dispute.appeal = true
+      this.save()
+    }
+    if (!dispute.appeal_reviewed) {
+      const review = await this.reviewUntilProposal(dispute.appeal_id, dispute.appeal_by, `${prefix}:review-appeal`)
+      dispute.appeal_review = { hashes: review.hashes, proposal: review.record.proposed_outcome }
+      await this.send(dispute.appeal_by, this.bounty, 'finalize_dispute', [dispute.appeal_id], { label: `${prefix}:finalize-appeal` })
+      dispute.appeal_reviewed = true
+      dispute.appeal_state = await this.read(this.bounty, 'get_dispute', [dispute.appeal_id])
+      this.save()
+    }
+    const appealState = dispute.appeal_state ?? await this.read(this.bounty, 'get_dispute', [dispute.appeal_id])
+    console.log(`LADDER ${prefix}: round 2 ${appealState.status} verdict=${appealState.verdict_code}`)
+
+    dispute.history = await this.read(this.bounty, 'get_dispute_history', [submissionId])
+    dispute.submission_after_ladder = await this.read(this.bounty, 'get_submission', [submissionId])
+    this.save()
+    return { challengeState, appealState }
+  }
+
+  /**
+   * Wait until the ladder is closed, then claim and withdraw the reward.
+   *
+   * The ladder closes after the appeal window that follows the last finalized
+   * round, because the other party may still escalate. The wait uses the
+   * chain's own timestamps, never the operator's clock.
+   */
+  async settleAfterLadder(scenarioName, prefix) {
+    const dispute = this.state.scenarios[scenarioName]
+    const submissionId = dispute.submission_id
+    if (dispute.claim) return dispute.claim
+    const bounty = await this.read(this.bounty, 'get_bounty', [dispute.bounty_id])
+    const lastRound = dispute.appeal_state ?? dispute.challenge_state
+    const appealWindow = Number(bounty.appeal_window_seconds)
+    const readyAt = Number(lastRound.finalized_at) + appealWindow + 5
+    const waitMs = Math.max(0, (readyAt - nowSeconds()) * 1000)
+    if (waitMs > 0) {
+      console.log(`Waiting ${Math.ceil(waitMs / 1000)}s for the appeal window of ${scenarioName}...`)
+      await sleep(waitMs)
+    }
+    await this.send('creator', this.bounty, 'claim_reward', [submissionId], { label: `${prefix}:claim` })
+    const claimed = await this.waitFor(`claim of ${scenarioName}`, async () => {
+      const record = await this.read(this.bounty, 'get_submission', [submissionId])
+      return record.reward_status === 'PENDING' ? record : null
+    })
+    dispute.claim = claimed
+    this.save()
+    if (!dispute.withdrawn) {
+      await this.send('creator', this.bounty, 'withdraw_reward', [submissionId], { label: `${prefix}:withdraw-reward` })
+      const withdrawn = await this.waitFor(`withdrawal of ${scenarioName}`, async () => {
+        const record = await this.read(this.bounty, 'get_submission', [submissionId])
+        return record.reward_status === 'WITHDRAWN' ? record : null
+      })
+      dispute.withdrawn = withdrawn
+      this.save()
+    }
+    return dispute.claim
+  }
+
+  async runLadder(scenarioName, prefix, challengeFile, appealFile, escalationFile) {
       const dispute = this.state.scenarios[scenarioName]
       const submissionId = dispute.submission_id
       if (!dispute.challenge) {
@@ -690,6 +847,7 @@ class LiveRun {
       partial: ['partial-c1.md'],
       dispute: ['dispute-d1.md'],
       dispute2: ['dispute2-e1.md'],
+      dispute3: ['dispute3-e1.md'],
     }
     for (const [name, files] of Object.entries(submissionFiles)) {
       if (this.state.scenarios[name]?.submission_id !== undefined) continue
@@ -697,7 +855,7 @@ class LiveRun {
     }
 
     // 3. Evaluations.
-    for (const name of ['approve', 'reject', 'partial', 'dispute', 'dispute2']) {
+    for (const name of ['approve', 'reject', 'partial', 'dispute', 'dispute2', 'dispute3']) {
       if (this.state.scenarios[name]?.evaluation) continue
       await this.evaluate(name)
     }
@@ -705,6 +863,7 @@ class LiveRun {
     // 4. Dispute ladders.
     await this.runLadder('dispute', 'dispute', 'challenge-1.md', 'appeal-2.md', 'escalation-3.md')
     await this.runLadder('dispute2', 'dispute2', 'challenge-2.md', 'appeal-3.md', 'escalation-4.md')
+    await this.runAppealRestoredLadder('dispute3', 'dispute3', 'challenge-5.md', 'appeal-4.md')
 
     // 5. Settlement: claims and withdrawals for approve and partial.
     for (const name of ['approve', 'partial']) {
@@ -713,7 +872,7 @@ class LiveRun {
     }
 
     // 6. Bond withdrawals for every finalized dispute round.
-    for (const [prefix, scenarioName] of [['dispute', 'dispute'], ['dispute2', 'dispute2']]) {
+    for (const [prefix, scenarioName] of [['dispute', 'dispute'], ['dispute2', 'dispute2'], ['dispute3', 'dispute3']]) {
       const dispute = this.state.scenarios[scenarioName]
       for (const [round, keyName] of [[1, 'challenge_id'], [2, 'appeal_id'], [3, 'escalation_id']]) {
         const disputeId = dispute[keyName]
@@ -733,6 +892,13 @@ class LiveRun {
         dispute[bondKey] = 'WITHDRAWN'
         this.save()
       }
+    }
+
+    // 6b. The dispute3 ladder exists to show the appeal path: when the appeal
+    // is upheld, the restored approval is paid out after the ladder closes.
+    const dispute3 = this.state.scenarios.dispute3
+    if (dispute3?.appeal_state?.status === 'UPHELD' && !dispute3.claim) {
+      await this.settleAfterLadder('dispute3', 'dispute3')
     }
 
     // 7. Expiry and refund.

@@ -1,17 +1,18 @@
 {
-  "prepared_at": "2026-12-02T03:07:39.192Z",
+  "prepared_at": "2026-12-02T05:21:57.717Z",
   "network": "studionet",
   "chain_id": 61999,
   "bounty_contract": "0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6",
   "bounty_deployment_tx": "0x279c93d408be3f00d6d0b65a791beba302da8933cbe394e2d03b67c4c8568656",
-  "registry_contract": "0x50aF8eFCBc57d432EE43509763c9e5bDD48807d7",
+  "registry_contract": "0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE",
   "bounty_order": [
     "expiry",
     "approve",
     "reject",
     "partial",
     "dispute",
-    "dispute2"
+    "dispute2",
+    "dispute3"
   ],
   "bounties": {
     "expiry": {
@@ -213,6 +214,43 @@
         "escalation-4.md": {
           "path": "docs/proofs/evidence/escalation-4.md",
           "sha256": "5419c7eb17df7cc0adce5275287b403e847a8ec2d750fca994dc39d78a980030"
+        }
+      }
+    },
+    "dispute3": {
+      "bounty_id": 6,
+      "claim_tag": "cb-8c430d5ec6e178385158",
+      "title": "DISPUTE3: attestation register claim that the appeal reverses",
+      "description": "A third ladder built to show the appeal path end to end: the challenge is upheld on a false or misleading claim, the creator then answers with the authoritative register line quoted verbatim, the appeal is upheld, and the restored approval is paid out.",
+      "rubric": [
+        {
+          "id": "signed-attestation",
+          "requirement": "The evidence states that the release 4.2 attestation was signed on 2026-11-22 by the release officer.",
+          "weight": 1,
+          "kind": "BINARY"
+        }
+      ],
+      "policy": {
+        "challenge_window_seconds": 1800,
+        "appeal_window_seconds": 1800,
+        "min_score_percent": 100,
+        "partial_credit": false
+      },
+      "submissionWindow": 3600,
+      "evaluationGrace": 3600,
+      "reward": "5000000000000000000",
+      "files": {
+        "dispute3-e1.md": {
+          "path": "docs/proofs/evidence/dispute3-e1.md",
+          "sha256": "f33f2be19e2819a7d8f4167be540b16e1f20e914152fde4fab9c76ad118b2570"
+        },
+        "challenge-5.md": {
+          "path": "docs/proofs/evidence/challenge-5.md",
+          "sha256": "d6048a412a61855de9a79561c1fe37d1c3352d6bb29d2f75e3e3edeff06e999e"
+        },
+        "appeal-4.md": {
+          "path": "docs/proofs/evidence/appeal-4.md",
+          "sha256": "a6b9fa66693c6932c252101fada9e56ddb5a505fd72a9d428f1ff817a9a4b1c6"
         }
       }
     }
