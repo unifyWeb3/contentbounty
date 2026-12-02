@@ -28,6 +28,7 @@ const MANIFEST = {
 }
 
 const LIVE_STATE = {
+  network: 'studionet',
   evidence_commit: 'abc123',
   transactions: [
     { label: 'post:approve', hash: '0x' + 'a'.repeat(64) },
@@ -277,4 +278,40 @@ test('the export works without a local live run', async () => {
   })
   assert.deepEqual(index.bounties[0].transactions, [])
   assert.equal(index.source_run.transactions_recorded, 0)
+})
+
+test('the export does not attach another network\'s transactions', async () => {
+  // The live run records Studionet transactions. An index of Studio-dev
+  // must not carry those hashes, because they do not exist on that chain.
+  const { client } = fakeClient()
+  const index = await exportIndex({
+    network: 'studioDevnet',
+    bountyAddress: BOUNTY,
+    registryAddress: REGISTRY,
+    clientImpl: () => client,
+    liveStatePath: writeJson('state.json', LIVE_STATE),
+    manifestPath: writeJson('manifest.json', MANIFEST),
+    explorer: 'https://explorer-studio-dev.genlayer.com',
+  })
+  assert.equal(index.network, 'studioDevnet')
+  assert.equal(index.source_run.live_run_matches_network, false)
+  assert.equal(index.source_run.transactions_recorded, 0)
+  assert.equal(index.source_run.live_state_commit, '')
+  assert.deepEqual(index.bounties[0].transactions, [])
+  assert.deepEqual(index.registry_transactions, [])
+})
+
+test('the export attaches the live run when the network matches', async () => {
+  const { client } = fakeClient()
+  const index = await exportIndex({
+    network: 'studionet',
+    bountyAddress: BOUNTY,
+    registryAddress: REGISTRY,
+    clientImpl: () => client,
+    liveStatePath: writeJson('state.json', { ...LIVE_STATE, network: 'studionet' }),
+    manifestPath: writeJson('manifest.json', MANIFEST),
+  })
+  assert.equal(index.source_run.live_run_matches_network, true)
+  assert.equal(index.source_run.transactions_recorded, 5)
+  assert.equal(index.bounties[0].transactions.length, 1)
 })

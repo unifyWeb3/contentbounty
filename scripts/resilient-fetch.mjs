@@ -25,7 +25,7 @@ async function readBodySafe(response) {
   }
 }
 
-export function installResilientFetch({ attempts = 12, baseDelayMs = 1500, attemptTimeoutMs = 90_000 } = {}) {
+export function installResilientFetch({ attempts = 20, baseDelayMs = 1200, attemptTimeoutMs = 45_000 } = {}) {
   if (globalThis.__contentBountyResilientFetch) return globalThis.__contentBountyResilientFetch
 
   const original = globalThis.fetch.bind(globalThis)
@@ -41,6 +41,12 @@ export function installResilientFetch({ attempts = 12, baseDelayMs = 1500, attem
     // The caller's abort signal is deliberately not forwarded. RPC clients
     // attach a short timeout to it, which would kill every retry of a slow
     // but healthy request. Each attempt gets its own budget instead.
+    //
+    // The budget is short enough that a dead attempt is abandoned quickly
+    // and a long enough retry budget remains: the Studionet RPC has been
+    // observed to drop a connection for more than two minutes before
+    // answering again, and a 90 second budget spent on the first attempt
+    // left no room for a second one.
     const { signal: _ignoredSignal, ...restInit } = init
     const nextInit = { ...restInit, headers }
 

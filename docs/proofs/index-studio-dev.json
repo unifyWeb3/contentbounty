@@ -1,0 +1,135 @@
+{
+  "exported_at": "2026-12-02T08:15:15.703Z",
+  "network": "studioDevnet",
+  "chain_id": 61997,
+  "rpc_url": "https://studio-dev.genlayer.com/api",
+  "explorer": "https://explorer-studio-dev.genlayer.com",
+  "bounty_contract": "0xcE3cc1e115d04FD1E94c4f212d5d96266FF87cDb",
+  "registry_contract": "0x6C9d588ad57654c427752EC6476f9e052E8c81E1",
+  "counts": {
+    "bounties": 0,
+    "submissions": 0,
+    "disputes": 0,
+    "reputation_entries": 0
+  },
+  "protocol_constants": {
+    "appeal_reason_codes": [
+      "PROCEDURAL_ERROR",
+      "EVIDENCE_MISREAD",
+      "BOND_MISROUTED",
+      "VERDICT_INCONSISTENT",
+      "SOURCE_TAMPERED"
+    ],
+    "bounty_statuses": [
+      "OPEN",
+      "LOCKED",
+      "FILLED",
+      "CANCELLED",
+      "EXPIRED"
+    ],
+    "bundle_version": "content-bounty-bundle-v1",
+    "challenge_reason_codes": [
+      "NO_SOURCE_CONTROL",
+      "AUTHORSHIP_DISPUTE",
+      "RIGHTS_OR_PLAGIARISM",
+      "FALSE_OR_MISLEADING_CLAIM",
+      "SOURCE_TAMPERED",
+      "RUBRIC_EVALUATION_ERROR"
+    ],
+    "claim_tag_version": "v1",
+    "criterion_kinds": [
+      "BINARY",
+      "PARTIAL"
+    ],
+    "decisions": [
+      "APPROVE",
+      "PARTIAL",
+      "REJECT",
+      "INCONCLUSIVE"
+    ],
+    "dispute_rounds": [
+      "CHALLENGE",
+      "APPEAL",
+      "ESCALATION"
+    ],
+    "dispute_statuses": [
+      "OPEN",
+      "UPHELD",
+      "DISMISSED",
+      "TIMED_OUT"
+    ],
+    "evaluator_version": "content-bounty-evaluator-v3.0-weighted-credits",
+    "max_bundle_chars": 24000,
+    "max_criteria": 8,
+    "max_criterion_weight": 10,
+    "max_dispute_rounds": 3,
+    "max_evidence_sources": 3,
+    "max_open_disputes": 8,
+    "min_criterion_weight": 1,
+    "policy_version": "content-bounty-policy-v1",
+    "reputation_tiers": [
+      "NOVICE",
+      "CONTRIBUTOR",
+      "ESTABLISHED",
+      "TRUSTED"
+    ],
+    "rubric_version": "content-bounty-rubric-v3",
+    "submission_statuses": [
+      "PENDING",
+      "APPROVED_PENDING",
+      "PARTIAL_PENDING",
+      "APPROVED",
+      "PARTIAL",
+      "REJECTED",
+      "INCONCLUSIVE",
+      "SUPERSEDED"
+    ],
+    "verdict_codes": [
+      "ALL_CRITERIA_MET",
+      "PARTIAL_CREDIT",
+      "NOT_ALL_CRITERIA_MET",
+      "BELOW_THRESHOLD",
+      "EVIDENCE_UNVERIFIED",
+      "CLAIM_TAG_MISSING",
+      "DIGEST_MISMATCH",
+      "SOURCES_DISAGREE",
+      "RUBRIC_MISMATCH",
+      "DEADLINE_ELAPSED",
+      "BOND_TIMEOUT",
+      "CHALLENGE_UPHELD",
+      "CHALLENGE_DISMISSED",
+      "APPEAL_UPHELD",
+      "APPEAL_DISMISSED",
+      "ESCALATION_UPHELD",
+      "ESCALATION_DISMISSED",
+      "FETCH_FAILED"
+    ]
+  },
+  "escrow_accounting": {
+    "bond_escrowed_total": 0,
+    "bond_pending_total": 0,
+    "bounty_count": 0,
+    "bounty_escrow_total": 0,
+    "dispute_count": 0,
+    "expected_native_balance": 0,
+    "refund_pending_total": 0,
+    "reward_pending_total": 0,
+    "source_count": 0,
+    "submission_count": 0
+  },
+  "registry_config": {
+    "configured_at": 1796188055,
+    "owner": "0xcc8Ac54d9d5E18B06a6c7d59538c53c318Ee70F4",
+    "registry_version": "content-bounty-registry-v1.1",
+    "source_contract": "0xcE3cc1e115d04FD1E94c4f212d5d96266FF87cDb",
+    "subscription_count": 0
+  },
+  "registry_transactions": [],
+  "reputation_ledger": [],
+  "bounties": [],
+  "source_run": {
+    "live_state_commit": "",
+    "transactions_recorded": 0,
+    "live_run_matches_network": false
+  }
+}

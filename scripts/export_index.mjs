@@ -162,8 +162,17 @@ export async function exportIndex({
 
   const liveState = existsSync(liveStatePath) ? JSON.parse(readFileSync(liveStatePath, 'utf8')) : null
   const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : null
-  const entityTransactions = buildEntityTransactions(liveState, manifest)
-  const transactionsByLabel = new Map((liveState?.transactions ?? []).map((entry) => [entry.label, entry]))
+  // The local live run records transactions on one network only. Linking
+  // them into an index of a different network would attach hashes that do
+  // not exist on that chain, so the provenance is only attached when the
+  // run and the export describe the same network.
+  const liveRunMatchesNetwork = liveState?.network === name
+  const entityTransactions = liveRunMatchesNetwork
+    ? buildEntityTransactions(liveState, manifest)
+    : buildEntityTransactions(null, null)
+  const transactionsByLabel = new Map(
+    (liveRunMatchesNetwork ? liveState?.transactions ?? [] : []).map((entry) => [entry.label, entry]),
+  )
 
   const receipts = new Map()
   const receiptFor = async (label) => {
@@ -275,8 +284,9 @@ export async function exportIndex({
     reputation_ledger: reputation,
     bounties,
     source_run: {
-      live_state_commit: liveState?.evidence_commit ?? '',
-      transactions_recorded: liveState?.transactions?.length ?? 0,
+      live_state_commit: liveRunMatchesNetwork ? liveState?.evidence_commit ?? '' : '',
+      transactions_recorded: liveRunMatchesNetwork ? liveState?.transactions?.length ?? 0 : 0,
+      live_run_matches_network: liveRunMatchesNetwork,
     },
   }
 
