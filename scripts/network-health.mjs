@@ -2,7 +2,9 @@
 // Probe every candidate GenLayer network with the same calls the deployment
 // and the harness depend on. Prints one JSON row per network; exits non-zero
 // only if the primary network fails, because the fallback is informational.
-import './resilient-fetch.mjs'
+import { installResilientFetch } from './resilient-fetch.mjs'
+
+installResilientFetch()
 import { SUPPORTED_GENLAYER_NETWORKS, STUDIO_NETWORK_NAMES } from './genlayer-network.mjs'
 
 const PROBE_ACCOUNT = '0x0000000000000000000000000000000000000001'

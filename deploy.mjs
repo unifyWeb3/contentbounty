@@ -13,6 +13,9 @@ import {
   transactionsStatusNumberToName,
 } from 'genlayer-js/types'
 import { selectDeploymentMode, selectGenLayerNetwork } from './scripts/genlayer-network.mjs'
+import { installResilientFetch } from './scripts/resilient-fetch.mjs'
+
+installResilientFetch()
 import { assertSafeDeployerAccount } from './scripts/deployer-guard.mjs'
 
 // Studionet simulates gas through its own metering; explicit budgets keep the

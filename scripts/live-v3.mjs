@@ -11,7 +11,9 @@
  *
  * Keys are read from .secrets/ (gitignored) and are never printed.
  */
-import './resilient-fetch.mjs'
+import { installResilientFetch } from './resilient-fetch.mjs'
+
+installResilientFetch()
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
@@ -35,7 +37,6 @@ const MANIFEST_PATH = resolve('docs/proofs/live-v3-manifest.json')
 
 const ROLES = ['deployer', 'poster', 'creator', 'challenger']
 const REWARD = 5n * 10n ** 18n
-const DISPUTE_BOND = 100_000_000_000_000n
 
 function key(role) {
   const path = resolve('.secrets', `${role}.key`)
@@ -167,9 +168,26 @@ const BOUNTIES = {
     evaluationGrace: 3600,
     reward: REWARD,
   },
+  dispute2: {
+    title: 'DISPUTE2: signed audit claim with a contradictory register',
+    description:
+      'A second ladder whose challenge is supported by a register that records no signature. The appeal then shows the register entry was archived later, and the escalation shows the appeal misread it.',
+    rubric: [
+      {
+        id: 'signed-audit',
+        requirement: 'The evidence states that the security audit was signed on 2026-12-05.',
+        weight: 1,
+        kind: 'BINARY',
+      },
+    ],
+    policy: { challenge_window_seconds: 1800, appeal_window_seconds: 1800, min_score_percent: 100, partial_credit: false },
+    submissionWindow: 3600,
+    evaluationGrace: 3600,
+    reward: REWARD,
+  },
 }
 
-const ORDER = ['expiry', 'approve', 'reject', 'partial', 'dispute']
+const ORDER = ['expiry', 'approve', 'reject', 'partial', 'dispute', 'dispute2']
 
 function claimTag(contract, bountyId, creator) {
   const payload = [
@@ -265,6 +283,44 @@ function prepare() {
           '| 2 | 39 ms | 84 ms |',
           '',
           'This document does not include a security audit report. No audit report is present.',
+        ],
+      })
+    }
+    if (name === 'dispute2') {
+      files['dispute2-e1.md'] = evidenceBody({
+        title: 'Signed audit statement',
+        claimTagValue: tag,
+        paragraphs: [
+          'The security audit was signed on 2026-12-05.',
+          '',
+          'Auditor: Northwind Assurance. Register entry: 2026-12-05.',
+        ],
+      })
+      files['challenge-2.md'] = evidenceBody({
+        title: 'Challenge statement: no signature was recorded',
+        claimTagValue: tag,
+        paragraphs: [
+          'FACT: The submission claims the security audit was signed on 2026-12-05.',
+          'FACT: The auditor signature register for 2026-12-05 records no signature at all.',
+          'FACT: The claim of a signed audit is false and misleading.',
+        ],
+      })
+      files['appeal-3.md'] = evidenceBody({
+        title: 'Appeal statement: the register does contain the entry',
+        claimTagValue: tag,
+        paragraphs: [
+          'FACT: The challenge is wrong.',
+          'FACT: The auditor signature register for 2026-12-05 does contain a signed entry for this audit.',
+          "FACT: The previous round's UPHOLD is therefore incorrect.",
+        ],
+      })
+      files['escalation-4.md'] = evidenceBody({
+        title: 'Escalation statement: the register entry was archived later',
+        claimTagValue: tag,
+        paragraphs: [
+          'FACT: The appeal is wrong.',
+          'FACT: The register entry was archived on 2026-12-07, after 2026-12-05, so it could not have existed when the audit was claimed to be signed.',
+          "FACT: The previous round's UPHOLD is incorrect.",
         ],
       })
     }
@@ -493,6 +549,112 @@ class LiveRun {
     return record
   }
 
+
+  async reviewUntilProposal(disputeId, role, label) {
+    const hashes = []
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const before = await this.read(this.bounty, 'get_dispute', [disputeId])
+      if (before.proposed_outcome === 'UPHOLD' || before.proposed_outcome === 'DISMISS') break
+      const result = await this.send(role, this.bounty, 'review_dispute', [disputeId], {
+        label: `${label}:attempt-${attempt + 1}`,
+        gas: 16_000_000n,
+      })
+      hashes.push(result.hash)
+      const after = await this.read(this.bounty, 'get_dispute', [disputeId])
+      if (after.proposed_outcome === 'UPHOLD' || after.proposed_outcome === 'DISMISS') break
+      console.log(`REVIEW ${label} inconclusive (attempt ${after.attempt_count}), retrying`)
+    }
+    const record = await this.read(this.bounty, 'get_dispute', [disputeId])
+    if (record.proposed_outcome !== 'UPHOLD' && record.proposed_outcome !== 'DISMISS') {
+      throw new Error(`${label} produced no final proposal after three attempts`)
+    }
+    return { hashes, record }
+  }
+
+    async runLadder(scenarioName, prefix, challengeFile, appealFile, escalationFile) {
+      const dispute = this.state.scenarios[scenarioName]
+      const submissionId = dispute.submission_id
+      if (!dispute.challenge) {
+        const challengeBond = BigInt(await this.read(this.bounty, 'get_dispute_bond', [submissionId, 1]))
+        await this.send('challenger', this.bounty, 'challenge_submission', [
+          submissionId,
+          'FALSE_OR_MISLEADING_CLAIM',
+          this.evidenceUrl(challengeFile),
+        ], { value: challengeBond, label: `${prefix}:challenge`, gas: 14_000_000n })
+        dispute.challenge_id = await this.waitFor('challenge id', async () => {
+          const record = await this.read(this.bounty, 'get_submission', [submissionId])
+          return record.active_dispute_id ? Number(record.active_dispute_id) : 0
+        })
+        dispute.challenge = true
+        this.save()
+      }
+      if (!dispute.challenge_reviewed) {
+        const review = await this.reviewUntilProposal(dispute.challenge_id, 'challenger', `${prefix}:review-challenge`)
+        dispute.challenge_review = { hashes: review.hashes, proposal: review.record.proposed_outcome }
+        dispute.challenge = true
+        this.save()
+        await this.send('challenger', this.bounty, 'finalize_dispute', [dispute.challenge_id], { label: `${prefix}:finalize-challenge` })
+        dispute.challenge_reviewed = true
+        dispute.challenge_state = await this.read(this.bounty, 'get_dispute', [dispute.challenge_id])
+        this.save()
+      }
+      const challengeState = dispute.challenge_state ?? await this.read(this.bounty, 'get_dispute', [dispute.challenge_id])
+
+      // Only the loser may open the next round. If the challenge was upheld the
+      // creator appeals; if it was dismissed the challenger appeals.
+      if (!dispute.appeal) {
+        const appellantRole = this.roleForAddress(challengeState.loser)
+        const appealBond = BigInt(await this.read(this.bounty, 'get_dispute_bond', [submissionId, 2]))
+        await this.send(appellantRole, this.bounty, 'appeal_dispute', [
+          dispute.challenge_id,
+          'EVIDENCE_MISREAD',
+          this.evidenceUrl(appealFile),
+        ], { value: appealBond, label: `${prefix}:appeal-by-${appellantRole}`, gas: 14_000_000n })
+        dispute.appeal_by = appellantRole
+        dispute.appeal_id = await this.waitFor('appeal id', async () => {
+          const record = await this.read(this.bounty, 'get_submission', [submissionId])
+          return record.active_dispute_id ? Number(record.active_dispute_id) : 0
+        })
+        dispute.appeal = true
+        this.save()
+      }
+      if (!dispute.appeal_reviewed) {
+        const review = await this.reviewUntilProposal(dispute.appeal_id, dispute.appeal_by, `${prefix}:review-appeal`)
+        dispute.appeal_review = { hashes: review.hashes, proposal: review.record.proposed_outcome }
+        await this.send(dispute.appeal_by, this.bounty, 'finalize_dispute', [dispute.appeal_id], { label: `${prefix}:finalize-appeal` })
+        dispute.appeal_reviewed = true
+        dispute.appeal_state = await this.read(this.bounty, 'get_dispute', [dispute.appeal_id])
+        this.save()
+      }
+      const appealState = dispute.appeal_state ?? await this.read(this.bounty, 'get_dispute', [dispute.appeal_id])
+
+      if (!dispute.escalation) {
+        const escalationRole = this.roleForAddress(appealState.loser)
+        const escalationBond = BigInt(await this.read(this.bounty, 'get_dispute_bond', [submissionId, 3]))
+        await this.send(escalationRole, this.bounty, 'escalate_dispute', [
+          dispute.appeal_id,
+          'VERDICT_INCONSISTENT',
+          this.evidenceUrl(escalationFile),
+        ], { value: escalationBond, label: `dispute:escalate-by-${escalationRole}`, gas: 14_000_000n })
+        dispute.escalation_by = escalationRole
+        dispute.escalation_id = await this.waitFor('escalation id', async () => {
+          const record = await this.read(this.bounty, 'get_submission', [submissionId])
+          return record.active_dispute_id ? Number(record.active_dispute_id) : 0
+        })
+        dispute.escalation = true
+        this.save()
+      }
+      if (!dispute.escalation_reviewed) {
+        const review = await this.reviewUntilProposal(dispute.escalation_id, dispute.escalation_by, `${prefix}:review-escalation`)
+        dispute.escalation_review = { hashes: review.hashes, proposal: review.record.proposed_outcome }
+        await this.send(dispute.escalation_by, this.bounty, 'finalize_dispute', [dispute.escalation_id], { label: `${prefix}:finalize-escalation` })
+        dispute.escalation_reviewed = true
+        dispute.escalation_state = await this.read(this.bounty, 'get_dispute', [dispute.escalation_id])
+        dispute.history = await this.read(this.bounty, 'get_dispute_history', [submissionId])
+        this.save()
+      }
+  }
+
   async run() {
     const dirtyEvidence = git(['status', '--porcelain', '--', 'docs/proofs/evidence', 'docs/proofs/live-v3-manifest.json'])
     if (dirtyEvidence) {
@@ -527,6 +689,7 @@ class LiveRun {
       reject: ['reject-b1.md'],
       partial: ['partial-c1.md'],
       dispute: ['dispute-d1.md'],
+      dispute2: ['dispute2-e1.md'],
     }
     for (const [name, files] of Object.entries(submissionFiles)) {
       if (this.state.scenarios[name]?.submission_id !== undefined) continue
@@ -534,107 +697,14 @@ class LiveRun {
     }
 
     // 3. Evaluations.
-    for (const name of ['approve', 'reject', 'partial', 'dispute']) {
+    for (const name of ['approve', 'reject', 'partial', 'dispute', 'dispute2']) {
       if (this.state.scenarios[name]?.evaluation) continue
       await this.evaluate(name)
     }
 
-    // 4. Dispute ladder on the dispute bounty: challenge, appeal, escalation.
-    const dispute = this.state.scenarios.dispute
-    const submissionId = dispute.submission_id
-    if (!dispute.challenge) {
-      await this.send('challenger', this.bounty, 'challenge_submission', [
-        submissionId,
-        'FALSE_OR_MISLEADING_CLAIM',
-        this.evidenceUrl('challenge-1.md'),
-      ], { value: DISPUTE_BOND, label: 'dispute:challenge', gas: 14_000_000n })
-      dispute.challenge_id = await this.waitFor('challenge id', async () => {
-        const record = await this.read(this.bounty, 'get_submission', [submissionId])
-        return record.active_dispute_id ? Number(record.active_dispute_id) : 0
-      })
-      dispute.challenge = true
-      this.save()
-    }
-    if (!dispute.challenge_reviewed) {
-      const result = await this.send('challenger', this.bounty, 'review_dispute', [dispute.challenge_id], {
-        label: 'dispute:review-challenge',
-        gas: 16_000_000n,
-      })
-      dispute.challenge_review = { hash: result.hash, summary: result.summary }
-      dispute.challenge = true
-      this.save()
-      await this.send('challenger', this.bounty, 'finalize_dispute', [dispute.challenge_id], { label: 'dispute:finalize-challenge' })
-      dispute.challenge_reviewed = true
-      dispute.challenge_state = await this.read(this.bounty, 'get_dispute', [dispute.challenge_id])
-      this.save()
-    }
-    const challengeState = dispute.challenge_state ?? await this.read(this.bounty, 'get_dispute', [dispute.challenge_id])
-
-    // Only the loser may open the next round. If the challenge was upheld the
-    // creator appeals; if it was dismissed the challenger appeals.
-    if (!dispute.appeal) {
-      const appellantRole = this.roleForAddress(challengeState.loser)
-      const appealBond = BigInt(await this.read(this.bounty, 'get_dispute_bond', [submissionId, 2]))
-      await this.send(appellantRole, this.bounty, 'appeal_dispute', [
-        dispute.challenge_id,
-        'EVIDENCE_MISREAD',
-        this.evidenceUrl('appeal-2.md'),
-      ], { value: appealBond, label: `dispute:appeal-by-${appellantRole}`, gas: 14_000_000n })
-      dispute.appeal_by = appellantRole
-      dispute.appeal_id = await this.waitFor('appeal id', async () => {
-        const record = await this.read(this.bounty, 'get_submission', [submissionId])
-        return record.active_dispute_id ? Number(record.active_dispute_id) : 0
-      })
-      dispute.appeal = true
-      this.save()
-    }
-    if (!dispute.appeal_reviewed) {
-      await this.send(dispute.appeal_by, this.bounty, 'review_dispute', [dispute.appeal_id], {
-        label: 'dispute:review-appeal',
-        gas: 16_000_000n,
-      })
-      await this.waitFor('appeal proposal', async () => {
-        const record = await this.read(this.bounty, 'get_dispute', [dispute.appeal_id])
-        return record.proposed_outcome && record.proposed_outcome !== 'INCONCLUSIVE'
-      }, { attempts: 80 })
-      await this.send(dispute.appeal_by, this.bounty, 'finalize_dispute', [dispute.appeal_id], { label: 'dispute:finalize-appeal' })
-      dispute.appeal_reviewed = true
-      dispute.appeal_state = await this.read(this.bounty, 'get_dispute', [dispute.appeal_id])
-      this.save()
-    }
-    const appealState = dispute.appeal_state ?? await this.read(this.bounty, 'get_dispute', [dispute.appeal_id])
-
-    if (!dispute.escalation) {
-      const escalationRole = this.roleForAddress(appealState.loser)
-      const escalationBond = BigInt(await this.read(this.bounty, 'get_dispute_bond', [submissionId, 3]))
-      await this.send(escalationRole, this.bounty, 'escalate_dispute', [
-        dispute.appeal_id,
-        'VERDICT_INCONSISTENT',
-        this.evidenceUrl('escalation-3.md'),
-      ], { value: escalationBond, label: `dispute:escalate-by-${escalationRole}`, gas: 14_000_000n })
-      dispute.escalation_by = escalationRole
-      dispute.escalation_id = await this.waitFor('escalation id', async () => {
-        const record = await this.read(this.bounty, 'get_submission', [submissionId])
-        return record.active_dispute_id ? Number(record.active_dispute_id) : 0
-      })
-      dispute.escalation = true
-      this.save()
-    }
-    if (!dispute.escalation_reviewed) {
-      await this.send(dispute.escalation_by, this.bounty, 'review_dispute', [dispute.escalation_id], {
-        label: 'dispute:review-escalation',
-        gas: 16_000_000n,
-      })
-      await this.waitFor('escalation proposal', async () => {
-        const record = await this.read(this.bounty, 'get_dispute', [dispute.escalation_id])
-        return record.proposed_outcome && record.proposed_outcome !== 'INCONCLUSIVE'
-      }, { attempts: 80 })
-      await this.send(dispute.escalation_by, this.bounty, 'finalize_dispute', [dispute.escalation_id], { label: 'dispute:finalize-escalation' })
-      dispute.escalation_reviewed = true
-      dispute.escalation_state = await this.read(this.bounty, 'get_dispute', [dispute.escalation_id])
-      dispute.history = await this.read(this.bounty, 'get_dispute_history', [submissionId])
-      this.save()
-    }
+    // 4. Dispute ladders.
+    await this.runLadder('dispute', 'dispute', 'challenge-1.md', 'appeal-2.md', 'escalation-3.md')
+    await this.runLadder('dispute2', 'dispute2', 'challenge-2.md', 'appeal-3.md', 'escalation-4.md')
 
     // 5. Settlement: claims and withdrawals for approve and partial.
     for (const name of ['approve', 'partial']) {

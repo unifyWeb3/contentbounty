@@ -5,7 +5,9 @@
 //   node scripts/studio-wallet.mjs ensure
 //   node scripts/studio-wallet.mjs fund            # funds all known wallets
 //   node scripts/studio-wallet.mjs address poster
-import './resilient-fetch.mjs'
+import { installResilientFetch } from './resilient-fetch.mjs'
+
+installResilientFetch()
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { createAccount, createClient, generatePrivateKey } from 'genlayer-js'

@@ -1,6 +1,14 @@
 // Global fetch hardening for the flaky outbound TLS in this environment.
 // Import this FIRST in every live script: it retries transport failures and
 // JSON-RPC "Internal database error" responses with exponential backoff.
+//
+// The sandbox reaches the public internet over IPv4 only. Node's default DNS
+// ordering prefers IPv6 here and every request burns its timeout on an
+// unroutable AAAA record, so the resolver is pinned to IPv4 first.
+import { setDefaultResultOrder } from 'node:dns'
+
+setDefaultResultOrder('ipv4first')
+
 const RETRYABLE_CODES = new Set([-32603, -32000, -1])
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -17,7 +25,7 @@ async function readBodySafe(response) {
   }
 }
 
-export function installResilientFetch({ attempts = 12, baseDelayMs = 1500 } = {}) {
+export function installResilientFetch({ attempts = 12, baseDelayMs = 1500, attemptTimeoutMs = 90_000 } = {}) {
   if (globalThis.__contentBountyResilientFetch) return globalThis.__contentBountyResilientFetch
 
   const original = globalThis.fetch.bind(globalThis)
@@ -30,12 +38,19 @@ export function installResilientFetch({ attempts = 12, baseDelayMs = 1500 } = {}
         'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
       )
     }
-    const nextInit = { ...init, headers }
+    // The caller's abort signal is deliberately not forwarded. RPC clients
+    // attach a short timeout to it, which would kill every retry of a slow
+    // but healthy request. Each attempt gets its own budget instead.
+    const { signal: _ignoredSignal, ...restInit } = init
+    const nextInit = { ...restInit, headers }
 
     let lastError = null
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
       try {
-        const response = await original(input, nextInit)
+        const response = await original(input, {
+          ...nextInit,
+          signal: AbortSignal.timeout(attemptTimeoutMs),
+        })
         if (!isRetryableStatus(response.status)) {
           // A JSON-RPC error body can still be transient ("Internal database error").
           const contentType = response.headers.get('content-type') ?? ''
