@@ -7,7 +7,7 @@ export const AUTHORITATIVE_V2_1_1_ADDRESS = '0x0d997CF8E3E8b4b7166ED2e0713F7F692
 export const AUTHORITATIVE_V2_2_ADDRESS = '0x7F73e10059D0C669c2d2fe3FA716312587aC87c8'
 export const AUTHORITATIVE_V2_3_ADDRESS = '0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da'
 export const AUTHORITATIVE_V3_0_ADDRESS = '0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6'
-export const AUTHORITATIVE_V3_0_REGISTRY_ADDRESS = '0x50aF8eFCBc57d432EE43509763c9e5bDD48807d7'
+export const AUTHORITATIVE_V3_0_REGISTRY_ADDRESS = '0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE'
 
 /**
  * Every contract address that a published bundle must not carry.
@@ -21,9 +21,12 @@ export const FORBIDDEN_ADDRESSES = [
   AUTHORITATIVE_V2_1_1_ADDRESS,
   AUTHORITATIVE_V2_2_ADDRESS,
   AUTHORITATIVE_V2_3_ADDRESS,
-  // Superseded Milestone-2 registry deployment, replaced by the
-  // address-conversion fix.
+  // Superseded Milestone-2 registry deployments. The first one predates the
+  // address-conversion fix, the next two predate the bounds fix that answers
+  // a missing id from the source counts instead of a rejected source read.
   '0x83d5fA3587b11D435c0E76CF5B9f067450E5B762',
+  '0x50aF8eFCBc57d432EE43509763c9e5bDD48807d7',
+  '0xA6F070bB675E43ee69C10A70aCa772eF47AcE835',
   // Disposable probe contracts deployed while investigating the live runtime
   // address representation.
   '0xe850c99F',

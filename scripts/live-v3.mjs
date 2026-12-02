@@ -823,12 +823,30 @@ class LiveRun {
     this.save()
 
     // 0. Registry configuration and subscriptions.
-    if (!this.state.scenarios.registry) {
+    //
+    // The chain decides, not a local flag: a registry that is already
+    // configured is never written again, and a missing subscription is
+    // created on demand. The registry pointer is immutable by design.
+    const registryConfig = await this.read(this.registry, 'get_config')
+    const configuredSource = String(registryConfig.source_contract || '').toLowerCase()
+    const zeroAddress = `0x${'0'.repeat(40)}`
+    if (configuredSource === zeroAddress) {
       await this.send('deployer', this.registry, 'set_source_contract', [this.bounty], { label: 'registry:set-source' })
-      await this.send('challenger', this.registry, 'subscribe', [4, 'dispute-watch'], { label: 'registry:subscribe' })
-      this.state.scenarios.registry = { configured: true }
-      this.save()
+    } else if (configuredSource !== this.bounty.toLowerCase()) {
+      throw new Error(`Registry ${this.registry} points at ${configuredSource}, not ${this.bounty}`)
     }
+    const subscriptions = await this.read(this.registry, 'get_subscriptions_page', [0, 50])
+    const challenger = this.accounts.challenger.address.toLowerCase()
+    const watched = subscriptions.some((subscription) => (
+      String(subscription.subscriber).toLowerCase() === challenger
+      && Number(subscription.bounty_id) === 4
+      && subscription.active
+    ))
+    if (!watched) {
+      await this.send('challenger', this.registry, 'subscribe', [4, 'dispute-watch'], { label: 'registry:subscribe' })
+    }
+    this.state.scenarios.registry = { configured: true, registry_contract: this.registry }
+    this.save()
 
     // 1. Post every bounty (expiry first so its clock starts earliest).
     for (const name of ORDER) {

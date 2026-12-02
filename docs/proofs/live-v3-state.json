@@ -5,20 +5,6 @@
   "transactions": [
     {
       "kind": "write",
-      "label": "registry:set-source",
-      "hash": "0x2d92482faba1da5a5e189328dc8feb6754a8b870ffb19835462542a837552f29",
-      "explorer": "https://explorer-studio.genlayer.com/tx/0x2d92482faba1da5a5e189328dc8feb6754a8b870ffb19835462542a837552f29",
-      "at": "2026-12-01T23:17:22.488Z",
-      "from": "0xcc8Ac54d9d5E18B06a6c7d59538c53c318Ee70F4",
-      "receipt": {
-        "statusName": "FINALIZED",
-        "resultName": "MAJORITY_AGREE",
-        "executionResultName": "FINISHED_WITH_RETURN"
-      },
-      "success": true
-    },
-    {
-      "kind": "write",
       "label": "registry:subscribe",
       "hash": "0x80898f1e954e0e87aee95fd7b87838fe397b4d56921afff20c1d1966a73ef4ac",
       "explorer": "https://explorer-studio.genlayer.com/tx/0x80898f1e954e0e87aee95fd7b87838fe397b4d56921afff20c1d1966a73ef4ac",
@@ -766,12 +752,289 @@
         "executionResultName": "FINISHED_WITH_RETURN"
       },
       "success": true
+    },
+    {
+      "kind": "write",
+      "label": "registry:subscribe",
+      "hash": "0xff45a671a4b104adc0e262f58034512f2904549de0b747b084933afe666183b7",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0xff45a671a4b104adc0e262f58034512f2904549de0b747b084933afe666183b7",
+      "at": "2026-12-02T05:29:56.393Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "post:dispute3",
+      "hash": "0x0bb8e8d5ee55e340506ffacfa5ce5395ceaa0edc27dd6ae1e362dbe9af76cae7",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x0bb8e8d5ee55e340506ffacfa5ce5395ceaa0edc27dd6ae1e362dbe9af76cae7",
+      "at": "2026-12-02T05:30:44.649Z",
+      "from": "0x7f82d071f19565c17677D8aFd06302EF8E56A800",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "submit:dispute3",
+      "hash": "0x916c96c04b7680831992a4f4ca2e438f65c88f78bceba12bca370399c88012ed",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x916c96c04b7680831992a4f4ca2e438f65c88f78bceba12bca370399c88012ed",
+      "at": "2026-12-02T05:31:24.817Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_ERROR"
+      },
+      "success": false
+    },
+    {
+      "kind": "write",
+      "label": "submit:dispute3",
+      "hash": "0x4a83c34e38574a349f9ef1b743b1a787a45ad9a7f01787cf8e32ade5abbe8b1b",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x4a83c34e38574a349f9ef1b743b1a787a45ad9a7f01787cf8e32ade5abbe8b1b",
+      "at": "2026-12-02T05:37:39.792Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "evaluate:dispute3",
+      "hash": "0x075e254d9de195a7b8ec55eb03e74676c8dda83d27a6c1c7a8541adba68a572f",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x075e254d9de195a7b8ec55eb03e74676c8dda83d27a6c1c7a8541adba68a572f",
+      "at": "2026-12-02T05:38:25.954Z",
+      "from": "0x7f82d071f19565c17677D8aFd06302EF8E56A800",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:challenge",
+      "hash": "0x968bcc6b32e5a924de3bd254c669d6e6a086fbcbfabc414a44d748df2d9c1b49",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x968bcc6b32e5a924de3bd254c669d6e6a086fbcbfabc414a44d748df2d9c1b49",
+      "at": "2026-12-02T05:39:16.596Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:review-challenge:attempt-1",
+      "hash": "0x8ca56854020b775b60a579da8aac7a6633702deb4811891a9f19fd8101c94788",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x8ca56854020b775b60a579da8aac7a6633702deb4811891a9f19fd8101c94788",
+      "at": "2026-12-02T05:40:00.920Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:finalize-challenge",
+      "hash": "0x96f2c123d05a1a2a1224d16a8d77da48bb1e09c41c4a0a810e653a55d9b366d6",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x96f2c123d05a1a2a1224d16a8d77da48bb1e09c41c4a0a810e653a55d9b366d6",
+      "at": "2026-12-02T05:40:54.566Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:appeal-by-creator",
+      "hash": "0xcac1dc1c7b6d0f694c2b9be5c7fc1bc9e7a5734a0fa24b898bae7cd8d536d9b6",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0xcac1dc1c7b6d0f694c2b9be5c7fc1bc9e7a5734a0fa24b898bae7cd8d536d9b6",
+      "at": "2026-12-02T05:41:33.630Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:review-appeal:attempt-1",
+      "hash": "0x015826843f9667c1efba5a018ff299295ada97a18ddf0ae2a59fafa966f0b12e",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x015826843f9667c1efba5a018ff299295ada97a18ddf0ae2a59fafa966f0b12e",
+      "at": "2026-12-02T05:42:15.786Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:finalize-appeal",
+      "hash": "0xab100b2d1424069df7c955eab4079d76801c3c04cc2589b5df79cb95a36805c7",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0xab100b2d1424069df7c955eab4079d76801c3c04cc2589b5df79cb95a36805c7",
+      "at": "2026-12-02T05:43:11.487Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:withdraw-bond-1",
+      "hash": "0x7f6b7278ccfea6ffb30cf8c35ed4b3369a25e31539c3a56f7f8cddc65c70bae7",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x7f6b7278ccfea6ffb30cf8c35ed4b3369a25e31539c3a56f7f8cddc65c70bae7",
+      "at": "2026-12-02T05:43:58.427Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:withdraw-bond-2",
+      "hash": "0x3aead0d4ff40a26d6b5cf2f26d99f0fbafe97c98c50d674e81a4012db893ab6f",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x3aead0d4ff40a26d6b5cf2f26d99f0fbafe97c98c50d674e81a4012db893ab6f",
+      "at": "2026-12-02T05:44:38.385Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:claim",
+      "hash": "0x44298626961d8fc6e401284f20e227acda7ea7974219e80f10eae056447e1d04",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x44298626961d8fc6e401284f20e227acda7ea7974219e80f10eae056447e1d04",
+      "at": "2026-12-02T06:13:33.086Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "dispute3:withdraw-reward",
+      "hash": "0x447dc0f9cdbdd49091f9d5a053df16709882a7e27006faed67063f1c73f15774",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x447dc0f9cdbdd49091f9d5a053df16709882a7e27006faed67063f1c73f15774",
+      "at": "2026-12-02T06:14:19.642Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_RETURN"
+      },
+      "success": true
+    },
+    {
+      "kind": "write",
+      "label": "adversarial:submit-bad-host",
+      "hash": "0xa36e35133c681419f0c564f8f619aa80cdb06a34ff793595c6a435bb07d90395",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0xa36e35133c681419f0c564f8f619aa80cdb06a34ff793595c6a435bb07d90395",
+      "at": "2026-12-02T06:15:04.252Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_ERROR"
+      },
+      "success": false
+    },
+    {
+      "kind": "write",
+      "label": "adversarial:pause-by-stranger",
+      "hash": "0xaaf6e5c1d3d8b23578e6312740d15ef1adc763dd7e6d0718780a6e8e13fdce74",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0xaaf6e5c1d3d8b23578e6312740d15ef1adc763dd7e6d0718780a6e8e13fdce74",
+      "at": "2026-12-02T06:15:41.746Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_ERROR"
+      },
+      "success": false
+    },
+    {
+      "kind": "write",
+      "label": "adversarial:unauthorized-claim",
+      "hash": "0x976abf4b3f993f5ea2859c81253f164a1d60b229ad8ff21f16d571d427e11d9e",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x976abf4b3f993f5ea2859c81253f164a1d60b229ad8ff21f16d571d427e11d9e",
+      "at": "2026-12-02T06:16:30.640Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_ERROR"
+      },
+      "success": false
+    },
+    {
+      "kind": "write",
+      "label": "adversarial:double-withdraw",
+      "hash": "0xb21899a969fc5bf65ab3001b2db1779047085c3e00614a5fda673a4a1036c473",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0xb21899a969fc5bf65ab3001b2db1779047085c3e00614a5fda673a4a1036c473",
+      "at": "2026-12-02T06:17:19.481Z",
+      "from": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_ERROR"
+      },
+      "success": false
+    },
+    {
+      "kind": "write",
+      "label": "adversarial:immutable-source",
+      "hash": "0x16ce9f11fdcd2143b00cb908d5d517143398e539355f6c822ea26b486bfd1005",
+      "explorer": "https://explorer-studio.genlayer.com/tx/0x16ce9f11fdcd2143b00cb908d5d517143398e539355f6c822ea26b486bfd1005",
+      "at": "2026-12-02T06:18:00.329Z",
+      "from": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+      "receipt": {
+        "statusName": "FINALIZED",
+        "resultName": "MAJORITY_AGREE",
+        "executionResultName": "FINISHED_WITH_ERROR"
+      },
+      "success": false
     }
   ],
   "scenarios": {
-    "registry": {
-      "configured": true
-    },
     "expiry": {
       "bounty_id": 0,
       "posted": true,
@@ -1375,50 +1638,6 @@
       "bond_2": "WITHDRAWN",
       "bond_3": "WITHDRAWN"
     },
-    "adversarial": {
-      "attempts": [
-        {
-          "label": "submit-bad-host",
-          "statusName": "FINALIZED",
-          "resultName": "MAJORITY_AGREE",
-          "executionResultName": "FINISHED_WITH_ERROR",
-          "success": false,
-          "hash": "0x2134517b9c2089d81b1e07b9bf2dd926b235459c3b2f1c04cea36b5d44cb0a8e"
-        },
-        {
-          "label": "pause-by-stranger",
-          "statusName": "FINALIZED",
-          "resultName": "MAJORITY_AGREE",
-          "executionResultName": "FINISHED_WITH_ERROR",
-          "success": false,
-          "hash": "0x884f43799a519197db5abd7962c11ccb02ba63a2899d64b06acda27d42b970a8"
-        },
-        {
-          "label": "unauthorized-claim",
-          "statusName": "FINALIZED",
-          "resultName": "MAJORITY_AGREE",
-          "executionResultName": "FINISHED_WITH_ERROR",
-          "success": false,
-          "hash": "0x1f693b8f6a22d9ce080d052c9de5cc5ab44ed13f24d6dd70e16fb290ef2a128c"
-        },
-        {
-          "label": "double-withdraw",
-          "statusName": "FINALIZED",
-          "resultName": "MAJORITY_AGREE",
-          "executionResultName": "FINISHED_WITH_ERROR",
-          "success": false,
-          "hash": "0x1b781fa3bc77f9df5fb3b86e685c9b37d7ba742def79a5db2254366283581faa"
-        },
-        {
-          "label": "immutable-source",
-          "statusName": "FINALIZED",
-          "resultName": "MAJORITY_AGREE",
-          "executionResultName": "FINISHED_WITH_ERROR",
-          "success": false,
-          "hash": "0x1891e2d032da42ff4dc95c6519acdd54c060bfaaf52d58534a169c85403158b8"
-        }
-      ]
-    },
     "dispute2": {
       "bounty_id": 5,
       "posted": true,
@@ -1673,49 +1892,384 @@
       "bond_1": "WITHDRAWN",
       "bond_2": "WITHDRAWN",
       "bond_3": "WITHDRAWN"
+    },
+    "registry": {
+      "configured": true,
+      "registry_contract": "0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE"
+    },
+    "dispute3": {
+      "bounty_id": 6,
+      "posted": true,
+      "submission_id": 5,
+      "sources": [
+        "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/dispute3-e1.md"
+      ],
+      "evaluation": {
+        "hash": "0x075e254d9de195a7b8ec55eb03e74676c8dda83d27a6c1c7a8541adba68a572f",
+        "summary": {
+          "statusName": "FINALIZED",
+          "resultName": "MAJORITY_AGREE",
+          "executionResultName": "FINISHED_WITH_RETURN"
+        },
+        "submission": {
+          "active_dispute_id": 0,
+          "approved_at": 1796189906,
+          "attempt_count": 1,
+          "bounty_id": 6,
+          "bundle_digest": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+          "challenge_deadline": 1796191706,
+          "claim_tag": "cb-8c430d5ec6e178385158",
+          "claim_tag_version": "v1",
+          "creator": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+          "criteria_bits": "1",
+          "criteria_credits": "100",
+          "decision": "APPROVE",
+          "dispute_round_count": 0,
+          "evaluated_at": 1796189906,
+          "evaluation_decision": "APPROVE",
+          "evaluator_version": "content-bounty-evaluator-v3.0-weighted-credits",
+          "evidence_sha256": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+          "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/dispute3-e1.md",
+          "id": 5,
+          "latest_dispute_id": 0,
+          "reason_code": "ALL_CRITERIA_MET",
+          "reward_amount": 0,
+          "reward_claimed": false,
+          "reward_status": "",
+          "rubric_sha256": "87b35cc2a92930c1975a212527a75eae5e85b6b2fd4db6c31b5fe35c33011672",
+          "rubric_version": "content-bounty-rubric-v3",
+          "score_percent": 100,
+          "source_count": 1,
+          "status": "APPROVED_PENDING",
+          "submitted_at": 1796189860,
+          "verdict_code": "ALL_CRITERIA_MET"
+        }
+      },
+      "challenge_id": 7,
+      "challenge": true,
+      "challenge_review": {
+        "hashes": [
+          "0x8ca56854020b775b60a579da8aac7a6633702deb4811891a9f19fd8101c94788"
+        ],
+        "proposal": "UPHOLD"
+      },
+      "challenge_reviewed": true,
+      "challenge_state": {
+        "attempt_count": 0,
+        "bond": "250000000000000000",
+        "bond_disposition": "INITIATOR",
+        "bond_recipient": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+        "bond_released": true,
+        "bond_status": "PENDING",
+        "bounty_id": 6,
+        "created_at": 1796189957,
+        "evidence_sha256": "189de5bfc5b81da31cf7e88a4fe3b8e7e16fc10da950e3fba1ecdcb7b49c27e2",
+        "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/challenge-5.md",
+        "finalized_at": 1796190054,
+        "id": 7,
+        "initiator": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+        "kind": "CHALLENGE",
+        "loser": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+        "prior_outcome": "APPROVED",
+        "proposed_error_class": "",
+        "proposed_outcome": "UPHOLD",
+        "proposed_reason_code": "FALSE_OR_MISLEADING_CLAIM",
+        "reason_code": "FALSE_OR_MISLEADING_CLAIM",
+        "respondent": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+        "review_deadline": 1796362757,
+        "reviewed_at": 1796190001,
+        "round": 1,
+        "status": "UPHELD",
+        "submission_id": 5,
+        "verdict_code": "CHALLENGE_UPHELD"
+      },
+      "appeal_by": "creator",
+      "appeal_id": 8,
+      "appeal": true,
+      "appeal_review": {
+        "hashes": [
+          "0x015826843f9667c1efba5a018ff299295ada97a18ddf0ae2a59fafa966f0b12e"
+        ],
+        "proposal": "UPHOLD"
+      },
+      "appeal_reviewed": true,
+      "appeal_state": {
+        "attempt_count": 0,
+        "bond": "500000000000000000",
+        "bond_disposition": "INITIATOR",
+        "bond_recipient": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+        "bond_released": true,
+        "bond_status": "PENDING",
+        "bounty_id": 6,
+        "created_at": 1796190094,
+        "evidence_sha256": "fdf7789a067de2be7753d2c132f7be58baa55049bd58e2a6e0e488d1ab2aa8a4",
+        "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/appeal-4.md",
+        "finalized_at": 1796190191,
+        "id": 8,
+        "initiator": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+        "kind": "APPEAL",
+        "loser": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+        "prior_outcome": "UPHELD",
+        "proposed_error_class": "",
+        "proposed_outcome": "UPHOLD",
+        "proposed_reason_code": "EVIDENCE_MISREAD",
+        "reason_code": "EVIDENCE_MISREAD",
+        "respondent": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+        "review_deadline": 1796362894,
+        "reviewed_at": 1796190135,
+        "round": 2,
+        "status": "UPHELD",
+        "submission_id": 5,
+        "verdict_code": "APPEAL_UPHELD"
+      },
+      "history": [
+        {
+          "attempt_count": 0,
+          "bond": "250000000000000000",
+          "bond_disposition": "INITIATOR",
+          "bond_recipient": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+          "bond_released": true,
+          "bond_status": "WITHDRAWN",
+          "bounty_id": 6,
+          "created_at": 1796189957,
+          "evidence_sha256": "189de5bfc5b81da31cf7e88a4fe3b8e7e16fc10da950e3fba1ecdcb7b49c27e2",
+          "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/challenge-5.md",
+          "finalized_at": 1796190054,
+          "id": 7,
+          "initiator": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+          "kind": "CHALLENGE",
+          "loser": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+          "prior_outcome": "APPROVED",
+          "proposed_error_class": "",
+          "proposed_outcome": "UPHOLD",
+          "proposed_reason_code": "FALSE_OR_MISLEADING_CLAIM",
+          "reason_code": "FALSE_OR_MISLEADING_CLAIM",
+          "respondent": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+          "review_deadline": 1796362757,
+          "reviewed_at": 1796190001,
+          "round": 1,
+          "status": "UPHELD",
+          "submission_id": 5,
+          "verdict_code": "CHALLENGE_UPHELD"
+        },
+        {
+          "attempt_count": 0,
+          "bond": "500000000000000000",
+          "bond_disposition": "INITIATOR",
+          "bond_recipient": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+          "bond_released": true,
+          "bond_status": "WITHDRAWN",
+          "bounty_id": 6,
+          "created_at": 1796190094,
+          "evidence_sha256": "fdf7789a067de2be7753d2c132f7be58baa55049bd58e2a6e0e488d1ab2aa8a4",
+          "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/appeal-4.md",
+          "finalized_at": 1796190191,
+          "id": 8,
+          "initiator": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+          "kind": "APPEAL",
+          "loser": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+          "prior_outcome": "UPHELD",
+          "proposed_error_class": "",
+          "proposed_outcome": "UPHOLD",
+          "proposed_reason_code": "EVIDENCE_MISREAD",
+          "reason_code": "EVIDENCE_MISREAD",
+          "respondent": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
+          "review_deadline": 1796362894,
+          "reviewed_at": 1796190135,
+          "round": 2,
+          "status": "UPHELD",
+          "submission_id": 5,
+          "verdict_code": "APPEAL_UPHELD"
+        }
+      ],
+      "submission_after_ladder": {
+        "active_dispute_id": 0,
+        "approved_at": 1796190191,
+        "attempt_count": 1,
+        "bounty_id": 6,
+        "bundle_digest": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+        "challenge_deadline": 1796190191,
+        "claim_tag": "cb-8c430d5ec6e178385158",
+        "claim_tag_version": "v1",
+        "creator": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+        "criteria_bits": "1",
+        "criteria_credits": "100",
+        "decision": "APPROVE",
+        "dispute_round_count": 2,
+        "evaluated_at": 1796189906,
+        "evaluation_decision": "APPROVE",
+        "evaluator_version": "content-bounty-evaluator-v3.0-weighted-credits",
+        "evidence_sha256": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+        "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/dispute3-e1.md",
+        "id": 5,
+        "latest_dispute_id": 8,
+        "reason_code": "ALL_CRITERIA_MET",
+        "reward_amount": 0,
+        "reward_claimed": false,
+        "reward_status": "",
+        "rubric_sha256": "87b35cc2a92930c1975a212527a75eae5e85b6b2fd4db6c31b5fe35c33011672",
+        "rubric_version": "content-bounty-rubric-v3",
+        "score_percent": 100,
+        "source_count": 1,
+        "status": "APPROVED_PENDING",
+        "submitted_at": 1796189860,
+        "verdict_code": "APPEAL_UPHELD"
+      },
+      "bond_1": "WITHDRAWN",
+      "bond_2": "WITHDRAWN",
+      "claim": {
+        "active_dispute_id": 0,
+        "approved_at": 1796190191,
+        "attempt_count": 1,
+        "bounty_id": 6,
+        "bundle_digest": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+        "challenge_deadline": 1796190191,
+        "claim_tag": "cb-8c430d5ec6e178385158",
+        "claim_tag_version": "v1",
+        "creator": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+        "criteria_bits": "1",
+        "criteria_credits": "100",
+        "decision": "APPROVE",
+        "dispute_round_count": 2,
+        "evaluated_at": 1796189906,
+        "evaluation_decision": "APPROVE",
+        "evaluator_version": "content-bounty-evaluator-v3.0-weighted-credits",
+        "evidence_sha256": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+        "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/dispute3-e1.md",
+        "id": 5,
+        "latest_dispute_id": 8,
+        "reason_code": "ALL_CRITERIA_MET",
+        "reward_amount": "5000000000000000000",
+        "reward_claimed": true,
+        "reward_status": "PENDING",
+        "rubric_sha256": "87b35cc2a92930c1975a212527a75eae5e85b6b2fd4db6c31b5fe35c33011672",
+        "rubric_version": "content-bounty-rubric-v3",
+        "score_percent": 100,
+        "source_count": 1,
+        "status": "APPROVED",
+        "submitted_at": 1796189860,
+        "verdict_code": "APPEAL_UPHELD"
+      },
+      "withdrawn": {
+        "active_dispute_id": 0,
+        "approved_at": 1796190191,
+        "attempt_count": 1,
+        "bounty_id": 6,
+        "bundle_digest": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+        "challenge_deadline": 1796190191,
+        "claim_tag": "cb-8c430d5ec6e178385158",
+        "claim_tag_version": "v1",
+        "creator": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
+        "criteria_bits": "1",
+        "criteria_credits": "100",
+        "decision": "APPROVE",
+        "dispute_round_count": 2,
+        "evaluated_at": 1796189906,
+        "evaluation_decision": "APPROVE",
+        "evaluator_version": "content-bounty-evaluator-v3.0-weighted-credits",
+        "evidence_sha256": "d34f47ad3a2e2b7a54f234a9ac6d715027452b63b2fa2eeb8134e80fc42abf50",
+        "evidence_uri": "https://raw.githubusercontent.com/unifyWeb3/contentbounty/bc46e818ed39b6b7e6c7257aa9d7f3e07c253452/docs/proofs/evidence/dispute3-e1.md",
+        "id": 5,
+        "latest_dispute_id": 8,
+        "reason_code": "ALL_CRITERIA_MET",
+        "reward_amount": "5000000000000000000",
+        "reward_claimed": true,
+        "reward_status": "WITHDRAWN",
+        "rubric_sha256": "87b35cc2a92930c1975a212527a75eae5e85b6b2fd4db6c31b5fe35c33011672",
+        "rubric_version": "content-bounty-rubric-v3",
+        "score_percent": 100,
+        "source_count": 1,
+        "status": "APPROVED",
+        "submitted_at": 1796189860,
+        "verdict_code": "APPEAL_UPHELD"
+      }
+    },
+    "adversarial": {
+      "attempts": [
+        {
+          "label": "submit-bad-host",
+          "statusName": "FINALIZED",
+          "resultName": "MAJORITY_AGREE",
+          "executionResultName": "FINISHED_WITH_ERROR",
+          "success": false,
+          "hash": "0xa36e35133c681419f0c564f8f619aa80cdb06a34ff793595c6a435bb07d90395"
+        },
+        {
+          "label": "pause-by-stranger",
+          "statusName": "FINALIZED",
+          "resultName": "MAJORITY_AGREE",
+          "executionResultName": "FINISHED_WITH_ERROR",
+          "success": false,
+          "hash": "0xaaf6e5c1d3d8b23578e6312740d15ef1adc763dd7e6d0718780a6e8e13fdce74"
+        },
+        {
+          "label": "unauthorized-claim",
+          "statusName": "FINALIZED",
+          "resultName": "MAJORITY_AGREE",
+          "executionResultName": "FINISHED_WITH_ERROR",
+          "success": false,
+          "hash": "0x976abf4b3f993f5ea2859c81253f164a1d60b229ad8ff21f16d571d427e11d9e"
+        },
+        {
+          "label": "double-withdraw",
+          "statusName": "FINALIZED",
+          "resultName": "MAJORITY_AGREE",
+          "executionResultName": "FINISHED_WITH_ERROR",
+          "success": false,
+          "hash": "0xb21899a969fc5bf65ab3001b2db1779047085c3e00614a5fda673a4a1036c473"
+        },
+        {
+          "label": "immutable-source",
+          "statusName": "FINALIZED",
+          "resultName": "MAJORITY_AGREE",
+          "executionResultName": "FINISHED_WITH_ERROR",
+          "success": false,
+          "hash": "0x16ce9f11fdcd2143b00cb908d5d517143398e539355f6c822ea26b486bfd1005"
+        }
+      ]
     }
   },
   "reads": {
     "escrow_accounting": {
       "bond_escrowed_total": 0,
       "bond_pending_total": 0,
-      "bounty_count": 6,
+      "bounty_count": 7,
       "bounty_escrow_total": "15000000000000000000",
-      "dispute_count": 6,
+      "dispute_count": 8,
       "expected_native_balance": "17500000000000000000",
       "refund_pending_total": "2500000000000000000",
       "reward_pending_total": 0,
-      "source_count": 6,
-      "submission_count": 5
+      "source_count": 7,
+      "submission_count": 6
     },
-    "bounty_count": 6,
-    "submission_count": 5,
-    "dispute_count": 6,
+    "bounty_count": 7,
+    "submission_count": 6,
+    "dispute_count": 8,
     "creator_reputation": {
       "account": "0xbD5b164A2EE3b28AB1e6970AE51eA962e3F96464",
-      "approved_count": 1,
+      "approved_count": 2,
       "bounties_posted": 0,
       "disputes_lost": 2,
-      "disputes_opened": 2,
-      "disputes_upheld": 0,
+      "disputes_opened": 3,
+      "disputes_upheld": 1,
       "partial_count": 1,
       "rejected_count": 1,
-      "score": 8,
-      "tier": "CONTRIBUTOR",
-      "updated_at": 1796182681
+      "score": 16,
+      "tier": "ESTABLISHED",
+      "updated_at": 1796192013
     },
     "challenger_reputation": {
       "account": "0x8EBc8229b54982f9A3bc8ebC780cF0369E8b643b",
       "approved_count": 0,
       "bounties_posted": 0,
       "disputes_lost": 3,
-      "disputes_opened": 4,
-      "disputes_upheld": 1,
+      "disputes_opened": 5,
+      "disputes_upheld": 2,
       "partial_count": 0,
       "rejected_count": 0,
-      "score": 3,
+      "score": 6,
       "tier": "CONTRIBUTOR",
-      "updated_at": 1796181293
+      "updated_at": 1796190054
     },
     "registry_bounty": {
       "bounty_id": 4,
@@ -1817,6 +2371,18 @@
           "status": "OPEN",
           "submission_count": 1,
           "title": "DISPUTE2: signed audit claim with a contradictory register"
+        },
+        {
+          "bounty_id": 6,
+          "has_provisional_winner": false,
+          "has_winner": true,
+          "min_score_percent": 100,
+          "partial_credit": false,
+          "poster": "0x7f82d071f19565c17677D8aFd06302EF8E56A800",
+          "reward": "5000000000000000000",
+          "status": "FILLED",
+          "submission_count": 1,
+          "title": "DISPUTE3: attestation register claim that the appeal reverses"
         }
       ],
       "source_contract": "0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6",
@@ -2090,10 +2656,39 @@
         "submission_deadline": 1796184601,
         "title": "DISPUTE2: signed audit claim with a contradictory register",
         "winner_submission_id": 0
+      },
+      {
+        "appeal_window_seconds": 1800,
+        "challenge_window_seconds": 1800,
+        "created_at": 1796189444,
+        "description": "A third ladder built to show the appeal path end to end: the challenge is upheld on a false or misleading claim, the creator then answers with the authoritative register line quoted verbatim, the appeal is upheld, and the restored approval is paid out.",
+        "escrow_balance": 0,
+        "evaluation_deadline": 1796196644,
+        "has_provisional_winner": false,
+        "has_winner": true,
+        "id": 6,
+        "min_score_percent": 100,
+        "partial_credit": false,
+        "paused": false,
+        "policy_json": "{\"appeal_window_seconds\":1800,\"challenge_window_seconds\":1800,\"min_score_percent\":100,\"partial_credit\":false}",
+        "policy_sha256": "892df0c9739c707e62362c62f74ef355d74d9a55c5ac4ce992460413b10e39bf",
+        "poster": "0x7f82d071f19565c17677D8aFd06302EF8E56A800",
+        "provisional_submission_id": 0,
+        "refund_amount": 0,
+        "refund_status": "",
+        "reward": "5000000000000000000",
+        "rubric_json": "[{\"id\":\"signed-attestation\",\"kind\":\"BINARY\",\"requirement\":\"The evidence states that the release 4.2 attestation was signed on 2026-11-22 by the release officer.\",\"weight\":1}]",
+        "rubric_sha256": "87b35cc2a92930c1975a212527a75eae5e85b6b2fd4db6c31b5fe35c33011672",
+        "rubric_version": "content-bounty-rubric-v3",
+        "status": "FILLED",
+        "submission_count": 1,
+        "submission_deadline": 1796193044,
+        "title": "DISPUTE3: attestation register claim that the appeal reverses",
+        "winner_submission_id": 5
       }
     ]
   },
-  "evidence_commit": "320b633107d9dca9494e40f2f60f5ba0b4dcd5d4",
+  "evidence_commit": "bc46e818ed39b6b7e6c7257aa9d7f3e07c253452",
   "bounty_contract": "0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6",
-  "registry_contract": "0x50aF8eFCBc57d432EE43509763c9e5bDD48807d7"
+  "registry_contract": "0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE"
 }
