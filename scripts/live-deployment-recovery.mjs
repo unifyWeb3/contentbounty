@@ -76,7 +76,10 @@ function receiptFromTransaction(transaction) {
   if (lifecycle.statusName !== TransactionStatus.FINALIZED) {
     throw new Error(`Recovered deployment is not FINALIZED: ${lifecycle.statusName || 'UNKNOWN'}`)
   }
-  if (lifecycle.resultName !== TransactionResult.AGREE) {
+  // The pinned SDK names the successful consensus result MAJORITY_AGREE;
+  // Bradbury deployments historically exposed AGREE for the same outcome.
+  // Both spellings mean "the validator majority agreed with the leader".
+  if (lifecycle.resultName !== TransactionResult.AGREE && lifecycle.resultName !== TransactionResult.MAJORITY_AGREE) {
     throw new Error(`Recovered deployment consensus is not AGREE: ${lifecycle.resultName || 'UNKNOWN'}`)
   }
   if (lifecycle.executionResultName !== ExecutionResult.FINISHED_WITH_RETURN) {

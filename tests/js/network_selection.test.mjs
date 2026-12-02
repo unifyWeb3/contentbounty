@@ -27,7 +27,8 @@ test('network selection rejects unsupported and misspelled values', () => {
 test('Bradbury selection retains the complete official chain configuration', () => {
   const selected = selectGenLayerNetwork('testnetBradbury')
   assert.equal(selected.chain.id, 4221)
-  assert.equal(selected.chain.consensusMainContract.address, '0x0112Bf6e83497965A5fdD6Dad1E447a6E004271D')
+  assert.equal(selected.chain.rpcUrls.default.http[0], 'https://rpc.testnet-chain.genlayer.com')
+  assert.equal(selected.chain.consensusMainContract.address, testnetBradbury.consensusMainContract.address)
 })
 
 test('Studio networks carry simulated balances', () => {

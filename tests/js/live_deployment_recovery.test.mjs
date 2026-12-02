@@ -72,7 +72,10 @@ test('accepts numeric consensus-data fields from the official Bradbury ABI', asy
     expectedSourceSha256: sourceSha256,
   })
   assert.equal(result.lifecycle.statusName, 'FINALIZED')
-  assert.equal(result.lifecycle.resultName, 'AGREE')
+  // The pinned SDK numbers the successful consensus result as 1 and names it
+  // MAJORITY_AGREE. Bradbury deployments historically exposed AGREE for the
+  // same outcome, and both spellings are accepted by the classifier.
+  assert.ok(['AGREE', 'MAJORITY_AGREE'].includes(result.lifecycle.resultName))
   assert.equal(result.lifecycle.executionResultName, 'FINISHED_WITH_RETURN')
 })
 

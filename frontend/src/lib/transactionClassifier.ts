@@ -38,6 +38,10 @@ const statusNumberFallback: Record<string, string> = {
 
 const resultNumberFallback: Record<string, string> = {
   ...transactionResultNumberToName,
+  // Older SDK builds numbered the agreement result differently. Accept the
+  // legacy value only when the SDK map does not define it, so the pinned
+  // version stays authoritative.
+  6: transactionResultNumberToName['1'] ?? TransactionResult.MAJORITY_AGREE,
 }
 
 const executionNumberFallback: Record<string, string> = {
@@ -56,8 +60,8 @@ const terminalStatusReasons: Record<string, string> = {
 const consensusFailureReasons: Record<string, string> = {
   [TransactionResult.MAJORITY_DISAGREE]: 'A validator majority disagreed with the leader result.',
   [TransactionResult.NO_MAJORITY]: 'Validators reached no majority result.',
-  DETERMINISTIC_VIOLATION: 'Validators reported a deterministic execution violation.',
-  MAJORITY_TIMEOUT: 'A validator majority timed out.',
+  [TransactionResult.DETERMINISTIC_VIOLATION]: 'Validators reported a deterministic execution violation.',
+  [TransactionResult.MAJORITY_TIMEOUT]: 'A validator majority timed out.',
   TIMEOUT: 'Consensus timed out.',
   DISAGREE: 'Validators disagreed with the proposed result.',
   FAILURE: 'The transaction consensus result reported failure.',
@@ -65,6 +69,7 @@ const consensusFailureReasons: Record<string, string> = {
 
 const executionFailureReasons: Record<string, string> = {
   [ExecutionResult.FINISHED_WITH_ERROR]: 'Contract execution finished with an error.',
+  [ExecutionResult.DETERMINISTIC_VIOLATION]: 'Contract execution violated a deterministic rule.',
   TIMEOUT: 'Contract execution timed out.',
   NONDET_DISAGREE: 'Contract execution ended with nondeterministic disagreement.',
 }

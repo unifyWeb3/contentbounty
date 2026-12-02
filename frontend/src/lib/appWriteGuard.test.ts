@@ -22,6 +22,15 @@ describe('App wallet write guard', () => {
     'claimReward',
     'cancelBounty',
     'expireBounty',
+    'appealDispute',
+    'escalateDispute',
+    'pauseBounty',
+    'resumeBounty',
+    'withdrawReward',
+    'withdrawRefund',
+    'withdrawBond',
+    'subscribeToBounty',
+    'cancelSubscription',
   ])('%s delegates its transaction through runWrite', (functionName) => {
     const match = appSource.match(new RegExp(`async function ${functionName}\\([^]*?\\n}`))
     expect(match?.[0]).toContain('runWrite(')
@@ -35,14 +44,20 @@ describe('App wallet write guard', () => {
       'FINALIZE_CHALLENGE',
       'TIMEOUT_CHALLENGE',
       'CLAIM',
+      'APPEAL',
+      'ESCALATE',
+      'PAUSE',
+      'RESUME',
+      'SUBSCRIBE',
+      'CANCEL_SUBSCRIPTION',
     ]) {
       expect(appSource).toContain(`'${action}'`)
     }
   })
 
-  it('renders challenge bonds without truncating valid wei precision', () => {
-    expect(appSource).toContain('formatWei(challengeBond, 18)')
-    expect(appSource).toContain('formatWei(challengeFor(submission)?.bond || 0, 18)')
+  it('renders dispute bonds without truncating valid wei precision', () => {
+    expect(appSource).toContain('formatWei(disputeBond, 18)')
+    expect(appSource).toContain('formatWei(dispute.bond || 0, 18)')
   })
 
   it('discards stale claim-tag reads after the wallet or bounty changes', () => {
@@ -52,8 +67,8 @@ describe('App wallet write guard', () => {
     expect(appSource).toContain('selectedBounty.value?.id !== bountyId')
   })
 
-  it('retains challenge records loaded for other frontend views', () => {
-    expect(appSource).toContain('challenges.value = { ...challenges.value, ...loadedChallenges }')
+  it('retains dispute records loaded for other frontend views', () => {
+    expect(appSource).toContain('disputes.value = { ...disputes.value, ...loadedDisputes }')
   })
 
   it('refreshes selected bounty state when returning from wallet activity', () => {
@@ -63,8 +78,90 @@ describe('App wallet write guard', () => {
     expect(appSource).toContain('@click="openSubmissionBounty(submission)"')
   })
 
-  it('surfaces an agreed inconclusive challenge review without implying settlement', () => {
+  it('surfaces an agreed inconclusive dispute review without implying settlement', () => {
     expect(appSource).toContain("updated?.proposed_outcome === 'INCONCLUSIVE'")
-    expect(appSource).toContain('Challenge review was inconclusive')
+    expect(appSource).toContain('Dispute review was inconclusive')
+  })
+
+  it('pins every contract read to the finalized transaction variant', () => {
+    expect(appSource).toContain("const FINALIZED = 'finalized' as const")
+    const reads = appSource.match(/readContract\(\{/g) ?? []
+    expect(reads.length).toBeGreaterThan(0)
+    expect(appSource).toMatch(/transactionHashVariant:\s*FINALIZED/)
+    // No read may fall back to the default, possibly torn, snapshot.
+    const withoutPinned = appSource.split('readContract({').slice(1).filter((chunk) => !chunk.slice(0, 400).includes('transactionHashVariant'))
+    expect(withoutPinned).toHaveLength(0)
+  })
+
+  it('sends an explicit gas budget and a live fee estimate with every write', () => {
+    expect(appSource).toContain('const fees = await client.estimateTransactionFees({})')
+    expect(appSource).toMatch(/gas,\s*\n\s*fees,/)
+  })
+
+  it('reads the dispute bond for the exact round before a dispute is filed', () => {
+    expect(appSource).toContain("'get_dispute_bond'")
+    expect(appSource).toMatch(/'get_dispute_bond'[\s\S]{0,120}\[submission\.id, round\]/)
+  })
+
+  it('uses the v3 contract methods for the dispute ladder', () => {
+    for (const method of [
+      'challenge_submission',
+      'appeal_dispute',
+      'escalate_dispute',
+      'review_dispute',
+      'finalize_dispute',
+      'timeout_dispute',
+    ]) {
+      expect(appSource).toContain(`'${method}'`)
+    }
+  })
+
+  it('uses the v3 contract methods for the bounty lifecycle', () => {
+    for (const method of [
+      'post_bounty',
+      'pause_bounty',
+      'resume_bounty',
+      'submit_content',
+      'evaluate_submission',
+      'claim_reward',
+      'withdraw_reward',
+      'withdraw_refund',
+      'withdraw_bond',
+      'cancel_bounty',
+      'expire_bounty',
+    ]) {
+      expect(appSource).toContain(`'${method}'`)
+    }
+  })
+
+  it('sends a weighted rubric and a poster policy when posting', () => {
+    expect(appSource).toContain('JSON.stringify(criteria)')
+    expect(appSource).toContain('JSON.stringify(policy)')
+    expect(appSource).toContain('challenge_window_seconds: challengeWindowSeconds')
+    expect(appSource).toContain('appeal_window_seconds: appealWindowSeconds')
+    expect(appSource).toContain('min_score_percent: minScorePercent')
+    expect(appSource).toContain('partial_credit: postForm.value.partialCredit')
+  })
+
+  it('sends one to three source URIs in a submission', () => {
+    expect(appSource).toContain("'submit_content'")
+    expect(appSource).toMatch(/'submit_content',\s*\n\s*\[selectedBounty\.value\.id, uris\]/)
+    expect(appSource).toContain('uris.length > 3')
+  })
+
+  it('routes registry writes to the registry address, not the bounty address', () => {
+    expect(appSource).toContain("'subscribe'")
+    expect(appSource).toContain("'cancel_subscription'")
+    expect(appSource).toContain('REGISTRY_ADDRESS,')
+  })
+
+  it('never renders a historical contract address in the interface source', () => {
+    for (const stale of [
+      '0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da',
+      '0x7F73e10059D0C669c2d2fe3FA716312587aC87c8',
+      '0x83d5fA3587b11D435c0E76CF5B9f067450E5B762',
+    ]) {
+      expect(appSource).not.toContain(stale)
+    }
   })
 })

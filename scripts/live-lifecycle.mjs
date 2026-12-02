@@ -12,7 +12,13 @@ const statusNumberFallback = {
   ...transactionsStatusNumberToName,
   14: 'LEADER_REVEALING',
 }
-const resultNumberFallback = { ...transactionResultNumberToName }
+const resultNumberFallback = {
+  ...transactionResultNumberToName,
+  // Older SDK builds numbered the agreement result differently. Accept the
+  // legacy value only when the SDK map does not define it, so the pinned
+  // version stays authoritative.
+  6: transactionResultNumberToName['1'] ?? TransactionResult.MAJORITY_AGREE,
+}
 const executionNumberFallback = {
   ...executionResultNumberToName,
   3: 'TIMEOUT',

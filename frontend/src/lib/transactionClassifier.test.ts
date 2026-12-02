@@ -25,12 +25,19 @@ describe('classifyTransaction', () => {
   it.each([
     TransactionStatus.APPEAL_REVEALING,
     TransactionStatus.APPEAL_COMMITTING,
-    TransactionStatus.READY_TO_FINALIZE,
     'LEADER_REVEALING',
   ])('treats %s as processing even when a successful vote is already visible', (statusName) => {
     expect(classifyTransaction({ statusName, ...successfulResult })).toMatchObject({
       phase: 'PROCESSING',
       statusName,
+      terminal: false,
+    })
+  })
+
+  it('treats an unknown status name as processing rather than claiming a result', () => {
+    expect(classifyTransaction({ statusName: 'SOMETHING_NEW', ...successfulResult })).toMatchObject({
+      phase: 'PROCESSING',
+      statusName: 'SOMETHING_NEW',
       terminal: false,
     })
   })
@@ -68,10 +75,10 @@ describe('classifyTransaction', () => {
     TransactionResult.MAJORITY_DISAGREE,
     TransactionResult.NO_MAJORITY,
     TransactionResult.DETERMINISTIC_VIOLATION,
-    'MAJORITY_TIMEOUT',
+    TransactionResult.MAJORITY_TIMEOUT,
     TransactionResult.TIMEOUT,
     TransactionResult.DISAGREE,
-    TransactionResult.FAILURE,
+    'FAILURE',
   ])('fails explicit non-success consensus result %s', (resultName) => {
     expect(classifyTransaction({
       statusName: TransactionStatus.ACCEPTED,
@@ -82,6 +89,7 @@ describe('classifyTransaction', () => {
 
   it.each([
     ExecutionResult.FINISHED_WITH_ERROR,
+    ExecutionResult.DETERMINISTIC_VIOLATION,
     'TIMEOUT',
     'NONDET_DISAGREE',
   ])('fails explicit execution result %s even after finalization', (txExecutionResultName) => {

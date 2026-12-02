@@ -635,7 +635,7 @@ class LiveRun {
           dispute.appeal_id,
           'VERDICT_INCONSISTENT',
           this.evidenceUrl(escalationFile),
-        ], { value: escalationBond, label: `dispute:escalate-by-${escalationRole}`, gas: 14_000_000n })
+        ], { value: escalationBond, label: `${prefix}:escalate-by-${escalationRole}`, gas: 14_000_000n })
         dispute.escalation_by = escalationRole
         dispute.escalation_id = await this.waitFor('escalation id', async () => {
           const record = await this.read(this.bounty, 'get_submission', [submissionId])
@@ -713,22 +713,26 @@ class LiveRun {
     }
 
     // 6. Bond withdrawals for every finalized dispute round.
-    for (const [round, keyName] of [[1, 'challenge_id'], [2, 'appeal_id'], [3, 'escalation_id']]) {
-      const disputeId = dispute[keyName]
-      const record = await this.read(this.bounty, 'get_dispute', [disputeId])
-      const bondKey = `bond_${round}`
-      if (dispute[bondKey]) continue
-      if (record.bond_status !== 'PENDING') {
-        dispute[bondKey] = record.bond_status
+    for (const [prefix, scenarioName] of [['dispute', 'dispute'], ['dispute2', 'dispute2']]) {
+      const dispute = this.state.scenarios[scenarioName]
+      for (const [round, keyName] of [[1, 'challenge_id'], [2, 'appeal_id'], [3, 'escalation_id']]) {
+        const disputeId = dispute[keyName]
+        if (!disputeId) continue
+        const record = await this.read(this.bounty, 'get_dispute', [disputeId])
+        const bondKey = `bond_${round}`
+        if (dispute[bondKey]) continue
+        if (record.bond_status !== 'PENDING') {
+          dispute[bondKey] = record.bond_status
+          this.save()
+          continue
+        }
+        const recipientRole = record.bond_recipient.toLowerCase() === this.accounts.creator.address.toLowerCase()
+          ? 'creator'
+          : 'challenger'
+        await this.send(recipientRole, this.bounty, 'withdraw_bond', [disputeId], { label: `${prefix}:withdraw-bond-${round}` })
+        dispute[bondKey] = 'WITHDRAWN'
         this.save()
-        continue
       }
-      const recipientRole = record.bond_recipient.toLowerCase() === this.accounts.creator.address.toLowerCase()
-        ? 'creator'
-        : 'challenger'
-      await this.send(recipientRole, this.bounty, 'withdraw_bond', [disputeId], { label: `dispute:withdraw-bond-${round}` })
-      dispute[bondKey] = 'WITHDRAWN'
-      this.save()
     }
 
     // 7. Expiry and refund.
