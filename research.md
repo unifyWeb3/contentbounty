@@ -1,8 +1,8 @@
 ---
 title: "GenLayer network selection — ContentBounty Milestone v2"
 description: "Measured RPC health, finality and deploy/call behaviour of every candidate GenLayer network, and the chosen primary/fallback pair with chain IDs, RPC URLs and explorers."
-source: "measured on 2026-11-29/30 from this repository's working environment"
-last_updated: "2026-11-30"
+source: "measured on 2026-11-29/30 and re-verified on 2026-12-02 from this repository's working environment"
+last_updated: "2026-12-02"
 ---
 
 # Network selection
@@ -176,3 +176,156 @@ unreachable or when a run needs a clean, recently reset chain. It is a
 different chain ID with a different consensus deployment, so it is never
 substituted for Studionet in the same proof: every deployment record names
 the network explicitly.
+
+---
+
+# Re-verification on 2026-12-02
+
+Everything below was measured again during the Milestone-2 execution phase. The
+original findings held; four new findings were added.
+
+## The public testnets are still unreachable
+
+Re-probed from the same environment:
+
+| Probe | Result |
+|---|---|
+| `https://rpc-bradbury.genlayer.com/api` | TCP connect failed, code `000`, in ~0.13 s |
+| `https://rpc-asimov.genlayer.com/api` | TCP connect timed out |
+| `https://rpc.testnet-chain.genlayer.com` (`eth_chainId`) | Answers `4221` |
+
+The Bradbury finding from the first pass was refined here: the **GenLayer
+Chain** RPC at `rpc.testnet-chain.genlayer.com` *does* answer `eth_chainId`
+with `4221`, but it does **not** implement `gen_*` or `sim_*`. It is an EVM
+endpoint, so a GenLayer Intelligent Contract cannot be deployed through it.
+This is an external blocker and is reported as such — it is not a claim that
+the networks are broken.
+
+## The Studio RPCs are reachable but intermittently flaky
+
+Both Studio endpoints answered `eth_chainId` immediately on every probe, but
+individual JSON-RPC calls were observed to hang for over two minutes and then
+fail with `fetch failed`. The cause is local: the sandbox reaches the public
+internet over IPv4 only, and Node's default DNS ordering prefers the IPv6
+AAAA record, so every request burns its timeout on an unroutable address.
+
+`scripts/resilient-fetch.mjs` pins the resolver to `ipv4first` and retries
+transport failures with backoff. Measured before and after:
+
+| Configuration | `gen_call` outcome |
+|---|---|
+| Plain `fetch`, no DNS pinning | `fetch failed`, `ETIMEDOUT` after 2.3 s |
+| Resilient fetch, 90 s attempt budget | `fetch failed` after 124 s (the first attempt consumed the whole budget) |
+| Resilient fetch, 45 s attempt budget, 20 attempts | **success**, 1–2 s per call |
+
+The attempt budget was shortened and the attempt count raised for that
+reason. `installResilientFetch()` must be **called**, not merely imported, at
+the top of every live script: the SDK's transport captures `fetch` at request
+time, so a script that only imports the helper is unprotected.
+
+## The live runtime represents a decoded address as a string, not an `Address`
+
+This was found by deployment, not by reading the SDK.
+
+A calldata-decoded `Address` argument is **not** an `Address` instance on the
+live runtime. Assigning it to an `Address`-typed storage field fails with the
+VM error `Exit code 1`:
+
+```text
+Address argument -> calldata decode -> plain string
+self.source_contract = decoded_address   # type error, Exit code 1
+```
+
+The registry therefore converts explicitly and compares through a canonical
+lowercase key:
+
+```python
+self.source_contract = Address(str(address))
+provider = gl.get_contract_at(Address(self._address_key(self.source_contract)))
+```
+
+Confirmed twice: once as the live address-conversion fix that produced
+registry `ccd2800`, and once when the same pattern was needed for the
+bounds fix below.
+
+## A source contract that rejects a request aborts the whole registry execution
+
+This is a **live defect that the Direct Mode tests could not have found**, and
+it is the reason the registry was revised to v1.1.
+
+Measured on Studionet against the deployed v3.0 bounty contract:
+
+| Registry call | Result |
+|---|---|
+| `resolve_bounty(5)` (a bounty that exists) | `OK`, the bounty record |
+| `resolve_bounty(6)` (one past `bounty_count`) | **`gen_call: execution failed`** |
+| `resolve_bounty(10005)` | **`gen_call: execution failed`** |
+| `resolve_submission(0, 5)` (one past `submission_count`) | **`gen_call: execution failed`** |
+| `resolve_bounty_page(999, 10)` | `OK`, empty page |
+
+The registry wrapped every source read in `try/except Exception`, so the
+failure *should* have degraded to `SOURCE_UNAVAILABLE`. It did not. A callee
+that rejects a request does not raise a catchable Python exception in the
+caller: the revert aborts the entire registry execution, and the caller's
+`except` clause is never reached.
+
+The fix is to never ask for a record that cannot exist. The registry reads the
+source's never-asserting count views first and answers from those:
+
+```python
+bounty_count = self._source_count("get_bounty_count")
+if int(bounty_id) >= bounty_count:
+    return self._unavailable_bounty(bounty_id, DETAIL_BOUNTY_NOT_FOUND)
+```
+
+After the fix, measured on both networks:
+
+| Registry call | Result |
+|---|---|
+| `resolve_bounty(6)` on Studionet | `SOURCE_UNAVAILABLE` / `BOUNTY_NOT_FOUND` |
+| `resolve_bounty(10005)` on Studionet | `SOURCE_UNAVAILABLE` / `BOUNTY_NOT_FOUND` |
+| `resolve_submission(0, 5)` on Studionet | `SOURCE_UNAVAILABLE` / `SUBMISSION_NOT_FOUND` |
+| `resolve_submission(6, 0)` on Studionet | `SOURCE_UNAVAILABLE` / `BOUNTY_NOT_FOUND` |
+
+Registry v1.1 was deployed to both networks and the behaviour re-verified
+there; the superseded v1.0 deployments are on the bundle verifier's forbidden
+list.
+
+The residual limit is stated in the contract itself: a **missing** source
+contract cannot be guarded against this way. The revert then aborts the
+registry call and the caller sees a failed transaction rather than a
+`SOURCE_UNAVAILABLE` record.
+
+## `genlayer-js` 2.2.0 changed the numeric result map
+
+The SDK's `transactionResultNumberToName` differs between 1.x and 2.2.0:
+
+| Number | 1.x | 2.2.0 |
+|---|---|---|
+| `1` | `AGREE` | `MAJORITY_AGREE` |
+
+Both live harnesses and the frontend classifier therefore accept **either**
+`AGREE` or `MAJORITY_AGREE`, with a legacy `6` fallback only when the SDK map
+does not define it. The receipt classifier was updated in `dba1137`.
+
+## The dispute review model sees a narrower input than expected
+
+Measured from `_review_dispute_evidence` and confirmed by the live rounds: a
+dispute round sees **only**
+
+* the **submission sources** (the creator's published evidence), and
+* the **round's own statement**, and
+* the previous round's recorded `prior_outcome` and `prior_reason_code`.
+
+It never sees the previous round's evidence. The consequences are concrete:
+
+* A round-1 challenge is upheld only if the observations affirmatively support
+  the stated reason code.
+* An appeal or escalation is upheld only if the observations affirmatively show
+  that the previous round's **recorded outcome** is wrong. A winning appeal
+  must therefore quote the authoritative ledger line **verbatim** inside its
+  own statement and explicitly name `prior_outcome=UPHELD` and
+  `prior_reason_code=FALSE_OR_MISLEADING_CLAIM`.
+
+This is why the live `dispute3` ladder was written the way it was, and why the
+appeal evidence file quotes the register line character-for-character.

@@ -20,57 +20,74 @@ the dispute window, and only the explicit `withdraw_reward` path releases it.
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776ab)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## What changed in v2.3 (this milestone)
+## What changed in v3.0 (this milestone)
 
-Baseline for the comparison: tag `baseline-accepted` (the accepted v2.2
-deployment, Bradbury `0x7F73e10059D0C669c2d2fe3FA716312587aC87c8`).
-Full evidence: [`docs/MILESTONE-1.md`](docs/MILESTONE-1.md).
+Baseline for the comparison: tag `milestone-1` (the v2.3 submission that
+scored **800 points** on the GenLayer Portal, Studionet
+`0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da`).
+Full evidence: [`docs/MILESTONE-2.md`](docs/MILESTONE-2.md).
+Measured delta: [`benchmark.md`](benchmark.md).
 
 | Change | What it means |
 |---|---|
-| **Closed-set verdicts** | The contract no longer stores any model prose. `Submission.feedback` and `Challenge.proposed_feedback` are gone; every persisted verdict field is either recomputed by every validator or derived by deterministic contract code. A new `verdict_code` is a closed set, and `get_submission_verdict` publishes the per-criterion result and the rubric digest. |
-| **Pull-based settlement** | No state transition moves value any more. `claim_reward`, `cancel_bounty`, `expire_bounty`, `finalize_challenge` and `timeout_challenge` only *record* a liability. Three new methods — `withdraw_reward`, `withdraw_refund`, `withdraw_bond` — perform the transfers, each exactly once and each authorised against the recorded recipient. |
-| **Published escrow accounting** | `get_escrow_accounting()` publishes every liability class the contract holds. Its sum is the native balance the contract must hold and can be compared with the observed balance. |
-| **Poster-declared dispute window** | The 48-hour challenge window was a hard-coded constant that was invisible in the bounty's own record. It is now a poster-declared parameter (300 s … 172 800 s), stored on the bounty, copied into `challenge_deadline` at approval, and shown to the creator before they submit. |
-| **Fixed: overturned approvals** | An upheld challenge used to leave a *rejected* submission claiming `criteria_bits = 11` and a perfect score. The overturned approval is now cleared and the verdict is `CHALLENGE_UPHELD`. |
-| **Fixed: unresolvable challenges** | A challenge whose evidence source changed after filing made `review_challenge` revert instead of returning `INCONCLUSIVE`, so the challenge could only be resolved 48 hours later. `DIGEST_MISMATCH` is now a declared error class. |
-| **Prompt-anchor neutralisation** | Untrusted evidence can no longer contain the contract's own prompt anchors. The SHA-256 commitment still covers the exact published bytes. |
-| **One status → action rule in the interface** | The interface no longer re-implements contract rules. One pure function decides which actions are offered, and its vocabulary is checked against the status constants parsed out of the contract source. This fixed a case where the interface offered an action the contract rejects. |
+| **A second contract** | `contracts/content_registry.py` reads a configured bounty contract through `gl.get_contract_at(...).view(state=StorageType.LATEST_FINAL)` and keeps per-caller subscriptions. It holds no value, emits no events and has no nondeterministic entry point — it is an index, not a custodian. The GenLayer cross-contract capability is now actually used. |
+| **Weighted rubric** | Criterion entries carry a `weight` (1–10) and a `kind` (`BINARY` or `PARTIAL`). The score is a deterministic weighted percentage computed by contract code, not by the model. |
+| **Partial credit** | The poster declares `min_score_percent` and whether partial payout is allowed. The payout is `reward * score_percent // 100` and the remainder is refunded through the normal path. |
+| **A three-round dispute ladder** | `challenge_submission` → `appeal_dispute` → `escalate_dispute`. Each round is independently adjudicated by consensus and has its own bond, deadline, outcome vocabulary and bond disposition. Only the loser of a round may open the next one. A round-1 challenge that is upheld flips an approval into a rejection; an upheld appeal restores it. |
+| **A closed verdict set of 18 codes** | Including `PARTIAL_CREDIT`, `APPEAL_UPHELD`, `ESCALATION_UPHELD`, `SOURCES_DISAGREE`, `RUBRIC_MISMATCH`, `DEADLINE_ELAPSED`, `BOND_TIMEOUT`. Still no model prose anywhere in state. |
+| **On-chain reputation** | Per-address counters and a derived score and tier, written **only** by contract code as a consequence of a consensus outcome. A caller cannot write another address's reputation, and reputation never influences payout. |
+| **Pause and a circuit breaker** | The poster can pause and resume a bounty before any evaluation, and a global cap on concurrently open disputes rejects new disputes deterministically. |
+| **Multi-source evidence** | `submit_content` accepts 1–3 HTTPS sources. Each is rendered, hashed and required to carry the claim tag; a bundle digest binds them, so an adversary has to change every source. |
+| **An exported JSON index** | `scripts/export_index.mjs` exports every bounty, submission, source, verdict, dispute round, reputation entry and escrow class from finalized chain state, cross-referenced with the node's finalized receipts, and refuses to write anything that looks like key material. |
+| **A deployment verifier** | `scripts/verify_deployment.mjs` re-reads the deployed code with `gen_getContractCode` and proves it is byte-identical to the repository file, then proves the registry wiring. |
+| **Hardened RPC transport** | DNS pinned to IPv4 (the sandbox reaches the internet over IPv4 only), transport failures retried with backoff, and an attempt budget that leaves room for a second attempt when the first one hangs. |
 
-## Live deployment (current v2.3)
+## Live deployment (current v3.0)
 
-Source commit `6565064`, SHA-256
-`0f9e045a462992e226fa69203049b2e9ea108cd9040c097f0c7449bb3cc4c0a5`
-(81 035 bytes, readable source). The deployed bytes were read back with
-`gen_getContractCode` and are **byte-identical** to `contracts/content_bounty.py`.
+Two contracts, deployed to **two** networks, all four deployments
+**byte-identical** to the repository files. Full record:
+[`DEPLOYMENTS.md`](DEPLOYMENTS.md).
 
-**`0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da`** on **GenLayer Studionet
-(chain 61999)** — deployment
-[`0xbb3d4e6681db88931c2d1e19ccafc6daf10ffd48bd691850658cdc98782f18a2`].
+| | Studionet (primary) | Studio-dev (fallback) |
+|---|---|---|
+| Chain id | 61999 | 61997 |
+| RPC | `https://studio.genlayer.com/api` | `https://studio-dev.genlayer.com/api` |
+| Bounty contract | [`0xA33F4C11...Ac2C7a6`](https://explorer-studio.genlayer.com/address/0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6) | [`0xcE3cc1e1...F87cDb`](https://explorer-studio-dev.genlayer.com/address/0xcE3cc1e115d04FD1E94c4f212d5d96266FF87cDb) |
+| Registry contract | [`0xAB743236...bdc3FE`](https://explorer-studio.genlayer.com/address/0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE) | [`0x6C9d588a...c81E1`](https://explorer-studio-dev.genlayer.com/address/0x6C9d588ad57654c427752EC6476f9e052E8c81E1) |
+
+| Source | SHA-256 | Bytes |
+|---|---|---|
+| `contracts/content_bounty.py` | `d1d9a748649a7cb966fbe377f58baf16b1ab05e64b16fa879d4fdc32928e8a05` | 131 922 |
+| `contracts/content_registry.py` | `0e557f377958496cc4421bcdfdbe245ddeaa28fbb143946a8a109b36d7fe43f4` | 23 203 |
+
+The deployed bytes were read back with `gen_getContractCode` and compared with
+the repository files by SHA-256. The bounty digest is **the same on both
+networks** — the same bytes were deployed twice.
 
 Read this honestly before you use it:
 
 * **Studionet state is temporary.** The official GenLayer network reference
   lists Studionet as a hosted development environment whose state resets are
-  expected. This deployment is proof of work, not a permanent home.
-* **GEN on Studionet is faucet-simulated and is worth nothing.**
+  expected. These deployments are proof of work, not a permanent home.
+* **GEN on Studionet and Studio-dev is faucet-simulated and is worth nothing.**
   `sim_fundAccount` mints the balances. The live proof shows that value moves
   through the escrow and back out through the withdrawal path; it does not
   show money.
 * **The accepted v2.2 deployment is still live on Bradbury** at
   `0x7F73e10059D0C669c2d2fe3FA716312587aC87c8` (chain 4221, persistent), and
-  it is unchanged. A persistent v2.3 deployment on Bradbury needs one faucet
-  claim in a browser, which is a human step.
+  it is unchanged.
 
 | Surface | Link |
 |---|---|
-| Current v2.3 contract | [`0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da`](https://explorer-studio.genlayer.com/address/0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da) |
-| v2.3 deployment transaction | [`0xbb3d4e66...f18a2`](https://explorer-studio.genlayer.com/tx/0xbb3d4e6681db88931c2d1e19ccafc6daf10ffd48bd691850658cdc98782f18a2) |
-| Milestone-1 evidence | [docs/MILESTONE-1.md](docs/MILESTONE-1.md) |
+| Current v3.0 bounty contract (Studionet) | [`0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6`](https://explorer-studio.genlayer.com/address/0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6) |
+| Current v3.0 registry contract (Studionet) | [`0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE`](https://explorer-studio.genlayer.com/address/0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE) |
+| Milestone-2 evidence | [docs/MILESTONE-2.md](docs/MILESTONE-2.md) |
+| Deployment record | [DEPLOYMENTS.md](DEPLOYMENTS.md) |
 | Accepted v2.2 contract (Bradbury, persistent) | [`0x7F73e10059D0C669c2d2fe3FA716312587aC87c8`](https://explorer-bradbury.genlayer.com/address/0x7F73e10059D0C669c2d2fe3FA716312587aC87c8) |
 | v2.2 deployment transaction | [`0x7b5ef343...8532`](https://explorer-bradbury.genlayer.com/tx/0x7b5ef343bffa78cc0f735ce0c7e41488b288a9bbe4c72d417a36f70349f18532) |
 | v2.2 deployment proof | [Bradbury v2.2 proof](docs/proofs/bradbury-v22-deployment-proof.json) |
 | Source | https://github.com/unifyWeb3/contentbounty |
+| Historical v2.3 contract (archived) | [`0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da`](https://explorer-studio.genlayer.com/address/0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da) |
 | Historical v2.1.1 contract (archived) | [`0x0d997CF8E3E8b4b7166ED2e0713F7F6927Ba4c04`](https://explorer-bradbury.genlayer.com/address/0x0d997CF8E3E8b4b7166ED2e0713F7F6927Ba4c04) |
 | Historical proof | [Bradbury proof v1](docs/proofs/bradbury-persistent-proof-v1.json) |
 | X walkthrough | [Watch on X](https://x.com/i/status/2087119821921993214) |
@@ -81,15 +98,16 @@ Read this honestly before you use it:
 | Operation | What happens on GenLayer |
 |---|---|
 | `post_bounty(...)` | The poster funds a reward, defines deadlines and the dispute window, and commits an ordered rubric with its digest. |
-| `submit_content(bounty_id, uri)` | Consensus renders an allowlisted HTTPS source, normalizes it, checks the creator's claim tag, and stores its SHA-256 commitment. |
-| `evaluate_submission(submission_id)` | A leader evaluates the rubric and validators independently repeat the evidence pipeline. Approval becomes `APPROVED_PENDING`; no reward moves. |
-| `challenge_submission(...)` | A non-creator challenger posts fixed-reason evidence with the exact challenge bond during the dispute window. The bounty poster may challenge. |
-| `review_challenge(challenge_id)` | A second consensus round proposes `UPHOLD`, `DISMISS`, or `INCONCLUSIVE`; it never moves funds. |
-| `finalize_challenge(...)` / `timeout_challenge(...)` | Deterministic logic settles a reviewed or timed-out challenge and records who may withdraw the bond. |
-| `claim_reward(submission_id)` | After the dispute window and with no active challenge, the creator alone records the reward as withdrawable and the bounty becomes `FILLED`. **No value moves.** |
+| `submit_content(bounty_id, source_uris)` | Consensus renders 1–3 allowlisted HTTPS sources, normalizes them, checks the creator's claim tag, and stores their per-source SHA-256 commitments and a bundle digest. |
+| `evaluate_submission(submission_id)` | A leader grades every weighted rubric criterion; validators independently repeat the evidence pipeline and compare each payout-controlling field. Approval becomes `APPROVED_PENDING` and a graded pass becomes `PARTIAL_PENDING`; no reward moves. |
+| `challenge_submission(submission_id, reason_code, evidence_uri)` | A non-creator challenger opens round 1 with a fixed reason and the exact challenge bond inside the challenge window. |
+| `appeal_dispute(...)` / `escalate_dispute(...)` | The loser of the previous round opens rounds 2 and 3 with the exact round bond, inside the appeal window. |
+| `review_dispute(dispute_id)` | A consensus review proposes `UPHOLD`, `DISMISS`, or `INCONCLUSIVE` for one round; it never moves funds. |
+| `finalize_dispute(dispute_id)` / `timeout_dispute(dispute_id)` | Deterministic logic applies a final proposal or closes an unreviewable round, and records who may withdraw the bond. |
+| `claim_reward(submission_id)` | After the challenge deadline and with the ladder closed, the creator alone records the reward as withdrawable and the bounty becomes `FILLED`. **No value moves.** |
 | `withdraw_reward(submission_id)` | The creator pulls the recorded reward. Exactly once, creator only. |
 | `withdraw_refund(bounty_id)` | The poster pulls a recorded refund from a cancelled or expired bounty. Exactly once, poster only. |
-| `withdraw_bond(challenge_id)` | The recorded bond recipient pulls the bond. Exactly once, recipient only. |
+| `withdraw_bond(dispute_id)` | The recorded bond recipient pulls the bond. Exactly once, recipient only. |
 | Rejected result | The submission is terminal and remains unpaid. |
 | Inconclusive result | Fetch, parser, or digest uncertainty can be retried without misclassifying the creator. |
 | `cancel_bounty(...)` | The poster can record a refund for an untouched open bounty. The refund is pulled separately. |
@@ -98,7 +116,8 @@ Read this honestly before you use it:
 Core equivalence rule:
 
 ```text
-evidence SHA-256 + decision + criteria bits + score bucket + reason code + claim-tag state
+evidence SHA-256 + bundle digest + decision + per-criterion bits and credits
++ score percent + reason code + claim-tag state + sources-disagree flag
 ```
 
 Feedback wording is not part of equivalence because no model wording is stored
@@ -121,17 +140,19 @@ The model never chooses the payment amount or recipient.
 
 ## Verified deployments
 
-**Current v2.3** (Studionet, closed-set verdicts, pull-based settlement):
+**Current v3.0** (Studionet + Studio-dev, weighted rubric, three-round ladder,
+registry):
 
 | Surface | Details |
 |---|---|
-| Contract | [`0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da`](https://explorer-studio.genlayer.com/address/0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da) Studionet 61999 |
-| Deployment tx | [`0xbb3d4e66...f18a2`](https://explorer-studio.genlayer.com/tx/0xbb3d4e6681db88931c2d1e19ccafc6daf10ffd48bd691850658cdc98782f18a2) `FINALIZED/MAJORITY_AGREE` |
-| Source | commit `6565064`, sha256 `0f9e045a...cc4c0a5` (81 035 bytes, readable, `py-genlayer:1jb45...`) |
-| Byte identity | `gen_getContractCode` read back and compared with the repository file: **identical** |
-| Methods | 24 (11 view / 13 write), `genvm-lint check` |
-| Tests | 84 direct-mode (67 before, 17 new) and 111 frontend (97 before, 14 new) |
-| Milestone evidence | [docs/MILESTONE-1.md](docs/MILESTONE-1.md) |
+| Bounty contract | [`0xA33F4C11...Ac2C7a6`](https://explorer-studio.genlayer.com/address/0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6) Studionet 61999 and [`0xcE3cc1e1...F87cDb`](https://explorer-studio-dev.genlayer.com/address/0xcE3cc1e115d04FD1E94c4f212d5d96266FF87cDb) Studio-dev 61997 |
+| Registry contract | [`0xAB743236...bdc3FE`](https://explorer-studio.genlayer.com/address/0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE) and [`0x6C9d588a...c81E1`](https://explorer-studio-dev.genlayer.com/address/0x6C9d588ad57654c427752EC6476f9e052E8c81E1) |
+| Source | `contracts/content_bounty.py` sha256 `d1d9a748...e8a05` (131 922 bytes), `contracts/content_registry.py` sha256 `0e557f37...e43f4` (23 203 bytes), both `py-genlayer:1jb45...` |
+| Byte identity | `gen_getContractCode` read back and compared with the repository files on **both** networks: **identical**, and the bounty digest is the same on both |
+| Methods | bounty 40 (23 view / 17 write), registry 14 (11 view / 3 write), `genvm-lint check` |
+| Tests | 229 + 54 direct-mode, 232 frontend, 173 JS — **691 total** |
+| Live transactions | **74** across 9 harness scenarios (10 proven categories): 62 finalized successfully, 12 finalized with an error (10 adversarial refusals across 5 checks, 2 evidence retries) — all recorded in `docs/proofs/live-v3-state.json` |
+| Milestone evidence | [docs/MILESTONE-2.md](docs/MILESTONE-2.md) |
 
 **Accepted v2.2** (Bradbury, delayed settlement, `APPROVED_PENDING` + 48 h window).
 This is the earlier accepted version and it is unchanged:
@@ -155,20 +176,35 @@ Historical links are archived at [`0x0d997...`](https://explorer-bradbury.genlay
 
 ## Verification path
 
-1. Open https://contentbounty.vercel.app — confirm it loads a bundle containing
-   `0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da` and not the historical addresses.
-2. Open the **current v2.3 contract** on the Studionet explorer; check
-   `get_allowed_sources`, `get_claim_tag` and `get_escrow_accounting`.
-3. Open the **accepted v2.2 contract** `0x7F73...` on the Bradbury explorer.
-4. Read the deployed v2.3 source back and compare it with the repository file:
+1. Open the published frontend — confirm it loads a bundle containing
+   `0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6` and
+   `0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE`, and not any of the nine
+   forbidden historical addresses.
+2. Open the **current v3.0 bounty contract** on the Studionet explorer; check
+   `get_allowed_sources`, `get_claim_tag`, `get_protocol_constants` and
+   `get_escrow_accounting`.
+3. Open the **current v3.0 registry contract** and check `get_config`, then
+   `resolve_bounty` on a bounty id that does not exist — it answers
+   `SOURCE_UNAVAILABLE` / `BOUNTY_NOT_FOUND` rather than aborting.
+4. Open the **accepted v2.2 contract** `0x7F73...` on the Bradbury explorer.
+5. Read the deployed v3.0 source back and compare it with the repository file:
 
 ```bash
 curl -s -X POST https://studio.genlayer.com/api -H 'Content-Type: application/json' \
-  -d '{"jsonrpc":"2.0","id":1,"method":"gen_getContractCode","params":["0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da"]}'
+  -d '{"jsonrpc":"2.0","id":1,"method":"gen_getContractCode","params":["0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6"]}'
 sha256sum contracts/content_bounty.py
 ```
 
-5. Read [docs/MILESTONE-1.md](docs/MILESTONE-1.md) for the claim -> commit ->
+Or run the verifier, which does the read-back, the digest comparison and the
+registry wiring check in one step:
+
+```bash
+node scripts/verify_deployment.mjs --network studionet \
+  --bounty 0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6 \
+  --registry 0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE
+```
+
+6. Read [docs/MILESTONE-2.md](docs/MILESTONE-2.md) for the claim -> commit ->
    test -> live transaction table, and `state/AUDIT.md` for the baseline audit.
 
 ## Product screens
@@ -185,17 +221,22 @@ linked above and is independently checked against the finalized recipient delta.
 
 ```mermaid
 flowchart LR
-    P[Poster wallet] -->|post bounty + escrow GEN| C[ContentBounty<br/>Intelligent Contract]
-    R[Creator wallet] -->|submit HTTPS evidence URI| C
+    P[Poster wallet] -->|post bounty + escrow GEN| C[ContentBounty v3.0<br/>Intelligent Contract]
+    R[Creator wallet] -->|submit 1-3 HTTPS evidence URIs| C
     C -->|request bounded render| E[Public HTTPS evidence]
     E -->|rendered text + SHA-256| C
     C -->|leader evaluation| V[GenLayer leader + validators]
     V -->|digest + decision + bits + bucket + reason| C
+    C -->|round 1: challenge| D1[Dispute round 1]
+    D1 -->|round 2: appeal by the loser| D2[Dispute round 2]
+    D2 -->|round 3: escalation by the loser| D3[Dispute round 3]
     C -->|record reward, refund, or bond liability| L[Contract liability]
     L -->|explicit withdrawal by the recorded recipient| T[Finalized transfer]
-    F[Vue frontend<br/>injected wallet] -->|reads + signed writes| C
+    C -->|finalized state read| X[ContentRegistry v1.1<br/>read-only index]
+    X -->|resolve_bounty / resolve_submission| F[Vue frontend<br/>injected wallet]
+    F -->|reads + signed writes| C
     C -->|state + lifecycle receipts| F
-    C --> X[GenLayer explorer<br/>deployment evidence]
+    C --> X2[GenLayer explorer<br/>deployment evidence]
 ```
 
 No custodial backend, private judge, or frontend-held signing key controls the
@@ -211,15 +252,15 @@ outcome. The Intelligent Contract is the source of truth.
 | `CANCELLED` | An untouched bounty was cancelled. A refund is recorded and the poster pulls it. |
 | `EXPIRED` | The deadline passed without a winner. A refund is recorded and the poster pulls it. |
 
-Submissions move through `PENDING`, `APPROVED_PENDING`, `APPROVED`, `REJECTED`,
-`INCONCLUSIVE`, and `SUPERSEDED`. `APPROVED_PENDING` means the consensus
-evaluation passed, but the reward is still escrowed during the dispute window.
-Only `claim_reward` changes it to final `APPROVED`, and `claim_reward` only
-records the reward; `withdraw_reward` moves it. Challenges use exactly
-`OPEN`, `UPHELD`, `DISMISSED`, and `TIMED_OUT`; `active_challenge_id=0` means
-there is no active challenge, and the bond is recorded for withdrawal when the
-challenge settles. Inconclusive evaluations and challenge reviews can retry
-only within their bounded attempt/deadline rules.
+Submissions move through `PENDING`, `APPROVED_PENDING`, `PARTIAL_PENDING`,
+`APPROVED`, `PARTIAL`, `REJECTED`, `INCONCLUSIVE`, and `SUPERSEDED`.
+`APPROVED_PENDING` means the consensus evaluation passed, but the reward is
+still escrowed during the dispute window. Only `claim_reward` changes it to
+final `APPROVED`, and `claim_reward` only records the reward; `withdraw_reward`
+moves it. Disputes use exactly `OPEN`, `UPHELD`, `DISMISSED`, and `TIMED_OUT`;
+`active_dispute_id=0` means there is no active dispute, and the bond is
+recorded for withdrawal when the dispute settles. Inconclusive evaluations and
+dispute reviews can retry only within their bounded attempt/deadline rules.
 
 The dispute window is a poster-declared parameter, stored on the bounty when it
 is posted and copied into `challenge_deadline` at approval. The contract
@@ -229,18 +270,29 @@ bounty before submitting.
 ## Repository layout
 
 ```text
-contracts/                  GenLayer Intelligent Contract
+contracts/                  GenLayer Intelligent Contracts (bounty + registry)
 frontend/                   Vue product with injected wallet signing
 hosting/live-evidence/      Public canonical evidence Worker
-scripts/                    Deployment, proof, recovery, and safety tools
-tests/direct/               GenLayer Direct Mode contract tests
-tests/js/                   Lifecycle, proof, network, and recovery tests
+scripts/                    Deployment, proof, index, recovery, and safety tools
+tests/direct/               GenLayer Direct Mode bounty contract tests
+tests/direct-registry/      GenLayer Direct Mode registry contract tests
+tests/js/                   Lifecycle, proof, network, vocabulary, and tooling tests
 tests/unit/                 Evidence preparation tests
-docs/MILESTONE-1.md         Milestone-1 claim -> commit -> test -> live table
+DEPLOYMENTS.md              Every deployment: network, address, tx, digest, proof
+docs/MILESTONE-2.md         Milestone-2 claim -> commit -> test -> live table
+docs/architecture.md        The system, the actors and the state model
+docs/protocol.md            The on-chain method reference
+docs/rubric-spec.md         The weighted rubric and the scoring rules
+docs/appeal-spec.md         The three-round dispute ladder
+docs/threat-model.md        Threats, enforcing rules and the tests that prove them
+docs/runbook.md             How to deploy, verify, run the proof and recover
+docs/api.md                 The API reference for both contracts
 docs/assets/                Product screenshots
 docs/proofs/                Sanitized proofs and published evidence sources
 state/                      Baseline audit, milestone plan, design, decision log
 submission/                 The Changes & Improvements text
+benchmark.md                Measured baseline vs Milestone 1 vs Milestone 2
+research.md                 Measured network selection and runtime findings
 ```
 
 ## Run locally
@@ -250,20 +302,21 @@ Requirements: Node.js 22, npm, and Python 3.12.
 ```bash
 git clone https://github.com/unifyWeb3/contentbounty.git
 cd contentbounty
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 npm ci
 npm ci --prefix frontend
 cp frontend/.env.example frontend/.env
 npm --prefix frontend run dev
 ```
 
-Production build against the current v2.3 deployment:
+Production build against the current v3.0 deployment:
 
 ```bash
-VITE_GENLAYER_NETWORK=studionet VITE_CONTRACT_ADDRESS=0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da npm run build:frontend
+npm run build:frontend
 npm run verify:frontend-bundle
 ```
 
-The production build fails closed if required network or address configuration is missing or malformed. The tracked address is the live v2.3 Studionet deployment; the accepted v2.2 Bradbury deployment is `0x7F73...` and the historical `0x0d997...` is archived. To build against the persistent Bradbury deployment instead, use `VITE_GENLAYER_NETWORK=testnetBradbury` and the v2.2 address.
+The production build fails closed if required network or address configuration is missing or malformed. The tracked addresses are the live v3.0 Studionet deployment (`0xA33F4C11...`) and its registry (`0xAB743236...`); the accepted v2.2 Bradbury deployment is `0x7F73...` and the historical `0x0d997...` and `0x12F6A565...` are archived. The bundle verifier rejects all nine stale addresses.
 
 ## Prepare evidence
 
@@ -316,7 +369,7 @@ host. The allowlist constrains sources the GenVM renderer is prepared to handle;
 it is not proof of ownership or authorship. X/Twitter is intentionally excluded
 until a reliable, deterministic renderer path is established.
 
-### Challenges and delayed settlement
+### The three-round dispute ladder
 
 An approval enters `APPROVED_PENDING` and records the dispute deadline, which
 is the poster-declared window stored on the bounty (300 to 172 800 seconds).
@@ -327,11 +380,34 @@ is transferred. A challenge uses one fixed reason code:
 `FALSE_OR_MISLEADING_CLAIM`, `SOURCE_TAMPERED`, or
 `RUBRIC_EVALUATION_ERROR`.
 
-The exact integer bond is:
+The exact integer bond for each round is:
 
 ```text
-max(reward * 500 / 10000, 0.0001 GEN)
+round 1: max(reward *  5 %, MIN_DISPUTE_BOND)
+round 2: max(reward * 10 %, MIN_DISPUTE_BOND)
+round 3: max(reward * 20 %, MIN_DISPUTE_BOND)
 ```
+
+where `MIN_DISPUTE_BOND` is `0.0001 GEN`. Read the exact amount from
+`get_dispute_bond(submission_id, round)` before sending value.
+
+A round-1 **challenge** uses one fixed reason code:
+
+`NO_SOURCE_CONTROL`, `AUTHORSHIP_DISPUTE`, `RIGHTS_OR_PLAGIARISM`,
+`FALSE_OR_MISLEADING_CLAIM`, `SOURCE_TAMPERED`, or
+`RUBRIC_EVALUATION_ERROR`.
+
+A round-2 **appeal** and a round-3 **escalation** address the previous
+round's adjudication rather than the original content, and use one fixed
+reason code:
+
+`PROCEDURAL_ERROR`, `EVIDENCE_MISREAD`, `BOND_MISROUTED`,
+`VERDICT_INCONSISTENT`, or `SOURCE_TAMPERED`.
+
+Each round has its own bond, deadline, outcome vocabulary and bond
+disposition. Only the **loser** of a round may open the next one: the
+challenger appeals when the challenge is upheld, and the creator escalates
+when the appeal is upheld.
 
 The submission creator cannot challenge their own submission; the bounty poster
 may challenge because the poster is an economically interested party who still
@@ -343,20 +419,33 @@ challenge, while leaving the approved result claimable after the original
 deadline. Every bond is recorded for withdrawal exactly once, and only the
 recorded recipient can withdraw it.
 
-`review_challenge` is a nondeterministic proposal round. It independently
+`review_dispute` is a nondeterministic proposal round. It independently
 renders and commits both sources, checks the stored digest and claim tag, and
 only then uses bounded prompts with source text framed as untrusted data.
-`finalize_challenge` is a separate deterministic settlement round; review output
+`finalize_dispute` is a separate deterministic settlement round; review output
 cannot itself move funds. Leader/validator disagreement reverts without a
 proposal or bond movement. No model wording is stored at all, so nothing
 outside the equivalence set is persisted.
 
-Challenge review can time out either after three agreed inconclusive attempts or
-after 48 hours from challenge creation. The elapsed-time path is mandatory so a
+**A round only sees the submission sources, its own statement, and the
+previous round's recorded outcome and reason code.** It never sees the
+previous round's evidence. The consequence is concrete: a round-1 challenge
+is upheld only if the observations affirmatively support the stated reason,
+and an appeal is upheld only if the observations affirmatively show that the
+previous round's recorded outcome is wrong. A winning appeal therefore has to
+quote the authoritative ledger line **verbatim** inside its own statement and
+name the prior outcome and reason code explicitly. This was measured live on
+Studionet, not inferred.
+
+An upheld challenge flips an approval into a rejection and rejects only the
+upheld submission. An upheld appeal flips it back.
+
+Dispute review can time out either after three agreed inconclusive attempts or
+after the round's deadline. The elapsed-time path is mandatory so a
 validator disagreement cannot lock escrow forever. Timeout intentionally fails
-open to the already consensus-approved result: the challenge bond returns to the
-challenger, the active challenge clears, and the creator may claim once the
-original challenge deadline has elapsed.
+open to the already consensus-approved result: the bond returns to the
+challenger, the active dispute clears, and the creator may claim once the
+original dispute window has elapsed.
 
 `claim_reward` is the only path that can make a creator reward due. It checks
 the creator caller, deadline, active challenge, provisional winner, bounty lock,
@@ -364,6 +453,28 @@ and one-time claim, updates all settlement fields, marks the bounty `FILLED`,
 and supersedes remaining pending competitors. It does not emit a transfer.
 `withdraw_reward` is the only path that moves the reward, and it only pays the
 creator who owns the submission, once.
+
+### The registry
+
+`contracts/content_registry.py` is a **read-only index**. It holds no value,
+emits no events and has no nondeterministic entry point. Its owner points it
+at exactly one bounty contract, once, and the pointer can never be changed.
+
+It resolves a bounty or a submission by reading the configured contract
+through `gl.get_contract_at(...).view(state=StorageType.LATEST_FINAL)`, so it
+can only ever report **finalized** bounty state. Every failure mode is
+collapsed into a deterministic `SOURCE_UNAVAILABLE` result with a named
+detail: `NOT_CONFIGURED`, `CALL_FAILED`, `INVALID_SOURCE_SHAPE`,
+`SUBMISSION_NOT_IN_BOUNTY`, `BOUNTY_NOT_FOUND` or `SUBMISSION_NOT_FOUND`.
+
+The registry reads the source's count views before it reads a detail view,
+because a source contract that rejects a request aborts the whole registry
+execution and the rejection is **not** catchable by the registry's
+`try/except`. That was a live defect found in this milestone; see
+[`research.md`](research.md).
+
+Subscriptions are written under the **caller's own** address key, so one
+address cannot create or remove another address's records.
 
 ### Deferred identity work
 
@@ -381,13 +492,17 @@ python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 npm run lint:contract
 npm run check:contract
+npm run check:contract:registry
 npm run test:contract
+npm run test:contract:registry
 npm run test:evidence
 npm run test:network
 npm run test:lifecycle
 npm run test:hosting
+npm run test:tooling
 npm --prefix frontend test
 npm run build:frontend
+npm run verify:frontend-bundle
 npm run verify:live-proof
 ```
 
@@ -416,32 +531,69 @@ npm run verify:live-proof:online
 - The challenge mechanism disputes plagiarism, rights, false claims, source
   control, or evaluation error; it does not turn an LLM judgment into legal
   adjudication.
+- A dispute round sees only the submission sources, its own statement, and the
+  previous round's recorded outcome. It does not see the previous round's
+  evidence, so a party that loses a round has to argue against the recorded
+  outcome, not against a document the other party controls.
 - Bradbury and Studionet are public testnets. Tests and live proof do not
   replace a formal security audit.
 - Bradbury shares chain ID `4221` with another GenLayer network. Wallets that
   cannot switch automatically must use the Bradbury RPC configuration.
-- The v2.3 milestone deployment is on Studionet, whose state is temporary and
-  whose GEN is faucet-simulated. It proves the escrow mechanics, not money.
-- A persistent Bradbury deployment of v2.3 needs one faucet claim in a browser;
-  the official faucet is protected by a captcha and cannot be automated.
+- The v3.0 milestone deployments are on Studionet and Studio-dev, whose state is
+  temporary and whose GEN is faucet-simulated. They prove the escrow mechanics,
+  not money.
+- A persistent Bradbury deployment of v3.0 needs one faucet claim in a browser;
+  the official faucet is protected by a captcha and cannot be automated. The
+  public Bradbury RPC was unreachable from this environment during this
+  milestone, so no Bradbury deployment of v3.0 was attempted.
 - On Studionet, a reverted payable call credits the contract without a
   matching debit. The contract's own liability accounting is exact, but the
   raw native balance can exceed it by the value of reverted calls. This was
   measured to the wei and is recorded in `docs/MILESTONE-1.md` §4.
+- The registry is a convenience index, not a trust boundary. Anyone can read
+  the bounty contract directly. A registry pointed at a **missing** source
+  contract cannot degrade gracefully: the revert aborts the registry call
+  rather than returning a `SOURCE_UNAVAILABLE` record.
 
 ## Deployment status
 
-**Current v2.3** is deployed and finalized at `0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da` (Studionet 61999, deployment tx `0xbb3d4e66...f18a2`, source `6565064`/`0f9e045a...`). The deployed bytes were read back with `gen_getContractCode` and are byte-identical to `contracts/content_bounty.py`. The public frontend at https://contentbounty.vercel.app serves this address; the bundle verifier confirms the address is present and the historical ones are absent.
+**Current v3.0** is deployed and finalized on two networks, as two contracts.
+The deployed bytes were read back with `gen_getContractCode` and are
+byte-identical to the repository files on **both** networks, and the bounty
+digest is the same on both.
 
-**Accepted v2.2** is still deployed and finalized at `0x7F73e10059D0C669c2d2fe3FA716312587aC87c8` (Bradbury 4221, tx `0x7b5ef343...8532`, source `2e35764`/`b5e89cf...`). It is unchanged. The checked-in v2.1.1 proof remains valid historical evidence but is not evidence for v2.2 or v2.3.
+| Network | Bounty | Registry |
+|---|---|---|
+| Studionet 61999 | `0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6` | `0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE` |
+| Studio-dev 61997 | `0xcE3cc1e115d04FD1E94c4f212d5d96266FF87cDb` | `0x6C9d588ad57654c427752EC6476f9e052E8c81E1` |
 
-The full live proof for v2.3, with every transaction hash and the observed
-balances, is in [`docs/MILESTONE-1.md`](docs/MILESTONE-1.md).
+Full record, including every deployment transaction and source digest:
+[`DEPLOYMENTS.md`](DEPLOYMENTS.md).
+
+**Accepted v2.2** is still deployed and finalized at `0x7F73e10059D0C669c2d2fe3FA716312587aC87c8` (Bradbury 4221, tx `0x7b5ef343...8532`, source `2e35764`/`b5e89cf...`). It is unchanged. The checked-in v2.1.1 proof remains valid historical evidence but is not evidence for v2.2 or v3.0.
+
+The full live proof for v3.0 — 74 transactions across 9 harness scenarios
+(10 proven categories), including an upheld appeal that restores a rejected
+approval — is in
+[`docs/MILESTONE-2.md`](docs/MILESTONE-2.md), with the machine-readable record
+in `docs/proofs/live-v3-state.json` and the exported index in
+`docs/proofs/index-studionet.json`.
 
 ## Documentation
 
+- [Milestone-2 evidence: claim -> commit -> test -> live transaction](docs/MILESTONE-2.md)
+- [Milestone-2 Changes & Improvements text](submission/milestone-text.md)
+- [Every deployment: network, address, tx, digest, proof](DEPLOYMENTS.md)
+- [System architecture](docs/architecture.md)
+- [On-chain protocol reference](docs/protocol.md)
+- [Weighted rubric specification](docs/rubric-spec.md)
+- [Dispute ladder specification](docs/appeal-spec.md)
+- [Threat model](docs/threat-model.md)
+- [Operator runbook](docs/runbook.md)
+- [API reference](docs/api.md)
+- [Measured benchmark](benchmark.md)
+- [Measured network and runtime research](research.md)
 - [Milestone-1 evidence: claim -> commit -> test -> live transaction](docs/MILESTONE-1.md)
-- [Milestone-1 Changes & Improvements text](submission/milestone-text.md)
 - [Baseline audit, milestone plan and design](state/AUDIT.md)
 - [ContentBounty v2 specification](docs/CONTENT_BOUNTY_V2_SPEC.md)
 - [Live consensus testing and recovery](docs/LIVE_CONSENSUS_TESTING.md)

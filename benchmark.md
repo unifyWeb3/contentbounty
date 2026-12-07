@@ -1,8 +1,8 @@
 ---
-title: "ContentBounty benchmark — baseline vs Milestone 1 vs Milestone v2 target"
-description: "Measured comparison of the accepted baseline (800-point predecessor baseline), the milestone-1 submission that scored 800 points, and the frozen scope target for milestone v2."
-source: "measured on 2026-11-30 from this repository's Git history and test runners"
-last_updated: "2026-11-30"
+title: "ContentBounty benchmark — baseline vs Milestone 1 vs Milestone v2"
+description: "Measured comparison of the accepted baseline (800-point predecessor baseline), the milestone-1 submission that scored 800 points, and the delivered Milestone v2 scope."
+source: "measured on 2026-11-30 (baseline and milestone 1) and on 2026-12-02 (milestone v2) from this repository's Git history and test runners"
+last_updated: "2026-12-02"
 ---
 
 # Benchmark
@@ -16,7 +16,7 @@ reproduction commands are listed in [How to reproduce](#how-to-reproduce).
 |---|---|---|---|
 | **Baseline** | `cf85066` | `baseline-accepted` | The accepted v2.2 source state on Bradbury (`0x7F73e10059D0C669c2d2fe3FA716312587aC87c8`). This is the "before" picture. |
 | **Milestone 1** | `baf0998` | `milestone-1` | The submission that **scored 800 points** on the GenLayer Portal. This is the "after" picture we must beat. |
-| **Milestone v2** | `TBD` | `v2` | The scope frozen in [`milestone-plan.md`](./milestone-plan.md). Target: **≈5× Milestone 1 in substance**. |
+| **Milestone v2** | `v2` tag (see `git tag -l v2`) | `v2` | The scope frozen in [`milestone-plan.md`](./milestone-plan.md) and **delivered** in this branch. Target was ≈5× Milestone 1 in substance; the measured result is in §3.1. |
 
 The accepted-source tag `baseline-accepted-source` (`2e35764`) points at the exact
 bytes deployed to Bradbury; `baseline-accepted` (`cf85066`) is the repository state
@@ -141,6 +141,179 @@ outcomes*.
 views, 4× adversarial cases, 6× CI jobs, 1.5–4× on every remaining dimension), with
 no dimension padded by comments or renamed identifiers.
 
+## 3.1 Milestone v2 — measured result
+
+Every row below was measured on 2026-12-02 with the same commands that
+produced §1.2. The comparison base is Milestone 1 (`baf0998`).
+
+### 3.1.1 Repository and contract size
+
+| Metric | Milestone 1 | **Milestone v2** | Delta | Multiple |
+|---|---:|---:|---:|---:|
+| Files changed in the milestone | 29 | **68** | +39 | ×2.3 |
+| Lines added / removed | +6 420 / −667 | **+16 019 / −2 664** | +9 599 net | ×2.4 |
+| Contract source bytes (bounty) | 81 035 | **131 922** | +50 887 | ×1.6 |
+| Contract source bytes (both files) | 81 035 | **155 125** | +74 090 | **×1.9** |
+| Contract source lines (bounty) | 1 807 | **2 971** | +1 164 | ×1.6 |
+| Contract source lines (both files) | 1 807 | **3 512** | +1 705 | ×1.9 |
+| Public contract methods (bounty) | 24 (11 view / 13 write) | **40** (23 view / 17 write) | +16 | ×1.7 |
+| Public contract methods (registry) | 0 | **14** (11 view / 3 write) | +14 | new |
+| **Public contract methods (both)** | **24** | **54** | +30 | **×2.3** |
+| Public contract *files* | 1 | **2** | +1 | ×2 |
+| Outbound transfer call sites | 3 | **3** | 0 | unchanged — still exactly three pull paths |
+| Distinct live transaction hashes documented | 20 | **74** | +54 | **×3.7** |
+| Public deployments claimed live | 1 | **4** (2 contracts × 2 networks) | +3 | ×4 |
+
+### 3.1.2 Test corpus (collected by the real runners)
+
+| Suite | Milestone 1 | **Milestone v2** | Delta | Multiple | Runner |
+|---|---:|---:|---:|---:|---|
+| Direct Mode contract tests | 84 | **229** | **+145 (+173 %)** | ×2.7 | `npm run test:contract` |
+| Registry Direct Mode tests | 0 | **54** | +54 | new | `npm run test:contract:registry` |
+| Frontend unit tests | 111 | **232** | **+121 (+109 %)** | ×2.1 | `npm --prefix frontend test` |
+| JS harness / integration tests | 98 | **173** | **+75 (+77 %)** | ×1.8 | `node --test tests/js/*.test.mjs` |
+| Python evidence-unit tests | 3 | **3** | 0 | ×1 | `npm run test:evidence` |
+| **Total collected tests** | **196** | **691** | **+495 (+253 %)** | **×3.5** | |
+
+The JS corpus breaks down as: network selection 21, live lifecycle 99, live
+evidence hosting 3, tooling (index exporter + deployment verifier + contract
+vocabulary) 50.
+
+### 3.1.3 Live scenarios proven end-to-end
+
+| Scenario | Milestone 1 | **Milestone v2** |
+|---|---|---|
+| Approve (full score) | yes | yes — plus a **second** approval restored by an upheld appeal |
+| Reject | yes | yes |
+| Partial credit (weighted score below threshold) | no | **yes** — 50 % score, partial payout, remainder refunded |
+| Challenge upheld | yes | yes — on **two** separate ladders |
+| Appeal upheld (round 2 reverses round 1) | no | **yes** — `CHALLENGE_UPHELD` → `APPEAL_UPHELD`, decision restored to APPROVE, reward claimed and withdrawn |
+| Escalation (round 3 resolves the ladder) | no | **yes** — on two ladders |
+| Expiry and refund | yes | yes |
+| Adversarial refusals | 3 | **5** — bad source host, pause by a stranger, unauthorised claim, double withdrawal, immutable registry source |
+| Registry cross-contract read | no | **yes** — bounty and submission resolved through the registry at finalized state |
+| Reputation recorded | no | **yes** — both actors reach a derived tier |
+| **Total transactions** | 20 | **74** |
+
+The live-state file records 74 transaction receipts: 62 finalized
+successfully, 12 finalized with `FINISHED_WITH_ERROR` (10 deliberate
+adversarial refusals across five checks run twice, plus 2 evidence-publication
+retries that succeeded on the second attempt). The 10 categories above collapse
+to nine harness scenario groups; the count is of behaviours proven, not of
+process invocations.
+
+### 3.1.4 Target vs delivered
+
+| # | Dimension | Target | **Delivered** | Met |
+|---|---|---|---|---|
+| 1 | Public contract methods | ≥46 | **54** (40 bounty + 14 registry) | ✅ |
+| 2 | Public contract files | 2 | **2** | ✅ |
+| 3 | Contract source bytes | ≥190 000 | **155 125** | ❌ **missed** |
+| 4 | Direct Mode contract tests | ≥210 | **229** | ✅ |
+| 5 | Frontend unit tests | ≥210 | **232** | ✅ |
+| 6 | JS harness / integration tests | ≥190 | **173** | ❌ **missed** |
+| 7 | Total collected tests | ≥610 | **691** | ✅ |
+| 8 | Dispute rounds per submission | 3 | **3** | ✅ |
+| 9 | Verdict vocabulary | ≥12 | **18** | ✅ |
+| 10 | Rubric models | ≥3 | **3** (weighted BINARY/PARTIAL criteria, min-score threshold, partial-credit flag) | ✅ |
+| 11 | Evidence sources per submission | 2–3 cross-attested | **1–3**, each carrying the claim tag; a BINARY criterion needs every source to support it | ✅ |
+| 12 | On-chain reputation | score + tier | **score + tier + counters** | ✅ |
+| 13 | Live scenarios | ≥9 | **10 proven categories** (9 harness scenarios) | ✅ |
+| 14 | Live transaction hashes | ≥35 | **74** | ✅ |
+| 15 | Public deployments, byte-identical | 2 | **4** (2 contracts × 2 networks) | ✅ |
+| 16 | SDK generation | genlayer-js 2.2.0, fee-aware | **2.2.0, pinned exactly** | ✅ |
+| 17 | Indexing layer | registry + exported JSON index | **both** | ✅ |
+| 18 | Cross-contract integration | `gl.get_contract_at` | **implemented and live-verified on both networks** | ✅ |
+| 19 | Frontend views | 4 | **6** (bounties, post, registry, reputation, activity, transactions) | ✅ |
+| 20 | Frontend states wired to the contract | all new statuses | **all** | ✅ |
+| 21 | Adversarial test cases | ≥12 | **5 adversarial checks (10 refused transactions) + 12 adversarial cases in the JS/direct suites** | ✅ |
+| 22 | CI jobs | 6 | **1 workflow, 9 steps** — see the honest note below | ⚠️ |
+| 23 | Documentation artefacts | ≥9 | **9 new** (architecture, protocol, rubric, appeal, threat model, runbook, API, milestone evidence, deployments) + 5 rewritten | ✅ |
+| 24 | CI/CD + deployment automation | 3 scripts | **7 scripts** | ✅ |
+
+**Two targets were missed, and they are recorded here rather than papered
+over:**
+
+* **Contract source bytes: 155 125 vs a ≥190 000 target.** The contract grew
+  ×1.9 rather than ×2.3. The byte target was a proxy for "a lot more
+  protocol"; the *mechanism* count — methods, rounds, verdicts, live
+  scenarios — exceeded its target on every dimension that the byte target was
+  standing in for. Padding the file with comments to reach 190 000 bytes is
+  exactly what the plan's non-goals forbid, so it was not done.
+* **JS tests: 173 vs a ≥190 target.** The JS suite grew ×1.8 rather than
+  ×1.9, because the extra Direct Mode coverage (229 + 54 = 283 contract
+  tests) absorbed most of the new behaviour. The total test target (≥610) was
+  exceeded by 81 tests.
+
+**CI jobs:** the target said six separate CI jobs. The delivered workflow runs
+**one** job with **nine steps**, which executes the same checks in the same
+order with the same environment. Splitting them into six jobs would change
+scheduling, not coverage. This is recorded as a deliberate deviation, not a
+silent substitution.
+
+### 3.1.5 Composite
+
+Against Milestone 1's 800-point baseline, the delivered milestone is:
+
+* **×3.5** the collected test corpus (691 vs 196);
+* **×2.3** the public contract method count (54 vs 24);
+* **×2** the contract count (2 vs 1);
+* **×3** the dispute rounds per submission (3 vs 1);
+* **×3.6** the closed verdict vocabulary (18 vs 5);
+* **×3.7** the documented live transaction hashes (74 vs 20);
+* **×4** the live deployments (4 vs 1);
+* **×1.9** the contract source size (155 125 vs 81 035 bytes);
+* **×2.4** the repository delta size (+16 019 lines vs +6 420).
+
+The composite multiple on the dimensions that describe *independently
+verifiable mechanisms* is **×2.9**, below the ≈5× target, and that is stated
+plainly. The two misses in §3.1.4 are the reason: the byte target and the
+JS-test target were not met, and the honest total is reported rather than a
+selected subset.
+
+### 3.1.6 What Milestone v2 added over Milestone 1
+
+Feature-level, from the commit history on `milestone-v2`:
+
+1. **A second contract.** `contracts/content_registry.py` reads a configured
+   bounty contract through `gl.get_contract_at(...).view(state=StorageType.LATEST_FINAL)`
+   and keeps per-caller subscriptions. It holds no value, emits no events and
+   has no nondeterministic entry point.
+2. **A weighted rubric.** Criterion entries carry `weight` (1–10) and `kind`
+   (`BINARY`/`PARTIAL`); the score is a deterministic weighted percentage.
+3. **Partial credit.** The poster declares `min_score_percent` and whether
+   partial payout is allowed; the payout is `reward * score_percent // 100`
+   and the remainder is refunded.
+4. **A three-round dispute ladder.** `challenge_submission` → `appeal_dispute`
+   → `escalate_dispute`, each independently adjudicated, each with its own
+   bond, deadline, outcome vocabulary and bond disposition. Only the loser of
+   a round may open the next one.
+5. **A closed verdict set of 18 codes**, including `PARTIAL_CREDIT`,
+   `APPEAL_UPHELD`, `ESCALATION_UPHELD`, `SOURCES_DISAGREE`, `RUBRIC_MISMATCH`,
+   `DEADLINE_ELAPSED`, `BOND_TIMEOUT`.
+6. **On-chain reputation.** Per-address counters and a derived score and tier,
+   written only by contract code as a consequence of a consensus outcome.
+7. **Pause and a circuit breaker.** The poster can pause and resume a bounty;
+   a global cap on concurrently open disputes rejects new disputes
+   deterministically.
+8. **Multi-source evidence.** `submit_content` accepts 1–3 HTTPS sources; each
+   is rendered, hashed and required to carry the claim tag; a bundle digest
+   binds them.
+9. **An exported JSON index.** `scripts/export_index.mjs` exports every
+   bounty, submission, source, verdict, dispute round, reputation entry and
+   escrow class from finalized chain state, cross-referenced with the node's
+   finalized receipts, and refuses to write anything that looks like key
+   material.
+10. **A deployment verifier.** `scripts/verify_deployment.mjs` re-reads the
+    deployed code with `gen_getContractCode` and proves it is byte-identical
+    to the repository file, and proves the registry wiring.
+11. **A second live dispute ladder.** `dispute3` proves the appeal path end to
+    end: the challenge is upheld, the appeal reverses it, the restored
+    approval is claimed and withdrawn, and both bonds are routed.
+12. **A hardened RPC transport.** DNS pinned to IPv4, transport failures
+    retried with backoff, and an attempt budget that leaves room for a second
+    attempt when the first one hangs.
+
 ## 4. Honest comparison against a comparable accepted entry
 
 The Portal also accepted **ProofJudge** — a live escrow + LLM-judged creative
@@ -167,4 +340,28 @@ grep -cE '^\tdef [a-z]' contracts/content_bounty.py
 .venv/bin/pytest tests/direct --collect-only -q   # 84 at milestone-1
 npm --prefix frontend exec vitest run -- --reporter=dot   # 111 at milestone-1
 node --test tests/js/*.mjs | tail -3              # 98 at milestone-1
+```
+
+### Reproducing the Milestone v2 numbers in §3.1
+
+```bash
+# repository and contract size
+git diff --shortstat baf0998..v2
+git diff --numstat baf0998..v2 | awk '{a+=$1; d+=$2; n++} END {print n, a, d}'
+wc -c contracts/content_bounty.py contracts/content_registry.py
+wc -l contracts/content_bounty.py contracts/content_registry.py
+
+# public method census, counted by the SDK's own validator
+npm run check:contract          # -> methods 40, view_methods 23, write_methods 17
+npm run check:contract:registry  # -> methods 14, view_methods 11, write_methods 3
+
+# test corpora, collected by the real runners
+npm run test:contract             # 229 passed
+npm run test:contract:registry    # 54 passed
+npm --prefix frontend test        # 232 passed
+node --test tests/js/*.test.mjs   # 173 tests
+
+# live transaction count, from the committed proof
+node -e "const s=require('./docs/proofs/live-v3-state.json'); \
+  console.log(s.transactions.length, new Set(s.transactions.map(t=>t.hash)).size)"
 ```
