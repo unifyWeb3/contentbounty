@@ -13,10 +13,10 @@ export default defineConfig(({ mode }) => {
     ?? ''
   ).trim()
   if (configuredAddress.toLowerCase() === HISTORICAL_V0_2_ADDRESS.toLowerCase()) {
-    throw new Error('The historical ContentBounty v0.2 address is incompatible with the v2.1.1 frontend build.')
+    throw new Error('The historical ContentBounty v0.2 address is incompatible with the v3.0 frontend build.')
   }
   if (mode === 'production' && !ADDRESS_PATTERN.test(configuredAddress)) {
-    throw new Error('A production build requires a valid finalized ContentBounty v2.1.1 contract address.')
+    throw new Error('A production build requires a valid finalized ContentBounty v3.0 contract address.')
   }
   const configuredNetwork = (
     process.env.VITE_GENLAYER_NETWORK

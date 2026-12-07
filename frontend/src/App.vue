@@ -367,15 +367,16 @@ const bountyActions = computed(() => actionSet.value.bounty)
 const submissionActions = computed(() => actionSet.value.submission)
 const disputeActions = computed(() => actionSet.value.dispute)
 
-const ownSubscription = computed(() => {
-  if (!walletAddress.value) return null
-  return registrySubscriptions.value.find(
-    (subscription) => sameAddress(subscription.subscriber, walletAddress.value) && subscription.active,
-  ) ?? null
+const selectedRegistryBountyId = computed(() => {
+  const raw = registryForm.value.bountyId.trim()
+  if (!raw) return null
+  const parsed = Number(raw)
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : null
 })
 const registryActionSet = computed(() => registryActions(
   walletAddress.value || null,
-  ownSubscription.value ? { subscriber: ownSubscription.value.subscriber, active: ownSubscription.value.active } : null,
+  selectedRegistryBountyId.value,
+  registrySubscriptions.value,
 ))
 
 function hasBountyAction(action: string) {

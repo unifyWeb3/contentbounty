@@ -907,23 +907,47 @@ describe('ladderClosed', () => {
 
 describe('registryActions', () => {
   it('offers a subscription without a wallet', () => {
-    expect(registryActions(null, null)).toEqual([])
+    expect(registryActions(null, 0, [])).toEqual([])
   })
 
-  it('offers a subscription when the caller has none', () => {
-    expect(registryActions('0xwallet', null)).toEqual(['subscribe'])
+  it('offers a subscription when the caller has none for the bounty', () => {
+    expect(registryActions('0xwallet', 0, [])).toEqual(['subscribe'])
   })
 
   it('offers a cancellation to the subscriber of an active record', () => {
-    expect(registryActions('0xwallet', { subscriber: '0xwallet', active: true })).toEqual(['cancel_subscription'])
+    expect(
+      registryActions('0xwallet', 0, [{ subscriber: '0xwallet', bounty_id: 0, active: true }]),
+    ).toEqual(['cancel_subscription'])
   })
 
   it('offers a subscription again after the caller cancelled', () => {
-    expect(registryActions('0xwallet', { subscriber: '0xwallet', active: false })).toEqual(['subscribe'])
+    expect(
+      registryActions('0xwallet', 0, [{ subscriber: '0xwallet', bounty_id: 0, active: false }]),
+    ).toEqual(['subscribe'])
   })
 
   it('never offers a cancellation for somebody else record', () => {
-    expect(registryActions('0xwallet', { subscriber: '0xother', active: true })).toEqual([])
+    expect(
+      registryActions('0xwallet', 0, [{ subscriber: '0xother', bounty_id: 0, active: true }]),
+    ).toEqual(['subscribe'])
+  })
+
+  it('keeps a second bounty subscribable for a caller with a live subscription elsewhere', () => {
+    expect(
+      registryActions('0xwallet', 0, [{ subscriber: '0xwallet', bounty_id: 4, active: true }]),
+    ).toEqual(['subscribe'])
+  })
+
+  it('matches the caller address case-insensitively', () => {
+    expect(
+      registryActions('0xWallet', 2, [{ subscriber: '0xwallet', bounty_id: 2, active: true }]),
+    ).toEqual(['cancel_subscription'])
+  })
+
+  it('offers no action until a bounty id is entered', () => {
+    expect(
+      registryActions('0xwallet', null, [{ subscriber: '0xwallet', bounty_id: 0, active: true }]),
+    ).toEqual([])
   })
 })
 

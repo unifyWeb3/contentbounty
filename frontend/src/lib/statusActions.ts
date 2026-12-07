@@ -389,20 +389,27 @@ export function availableActions(input: ActionInput): ActionSet {
 }
 
 /**
- * Registry actions are keyed by the caller's own subscription record.
+ * Registry actions are keyed by the caller's own subscription record for the
+ * selected bounty. The registry fingerprints subscriptions by
+ * (subscriber, bounty_id), so a live subscription to one bounty never hides
+ * the subscription to another bounty.
  */
 export function registryActions(
   wallet: string | null,
-  subscription: { subscriber: string; active: boolean } | null,
+  bountyId: number | null,
+  subscriptions: ReadonlyArray<{ subscriber: string; bounty_id: number; active: boolean }>,
 ): RegistryAction[] {
   const actions: RegistryAction[] = []
   if (!wallet) return actions
-  if (!subscription) {
-    actions.push('subscribe')
+  if (bountyId === null || !Number.isInteger(bountyId) || bountyId < 0) return actions
+  const own = subscriptions.find(
+    (subscription) =>
+      subscription.bounty_id === bountyId && sameAddress(subscription.subscriber, wallet),
+  )
+  if (own?.active) {
+    actions.push('cancel_subscription')
     return actions
   }
-  if (!sameAddress(subscription.subscriber, wallet)) return actions
-  if (subscription.active) actions.push('cancel_subscription')
-  else actions.push('subscribe')
+  actions.push('subscribe')
   return actions
 }

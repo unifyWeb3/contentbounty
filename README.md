@@ -13,7 +13,7 @@ and deterministic settlement. An evaluation can approve a provisional result,
 but only the explicit `claim_reward` path records the creator reward after
 the dispute window, and only the explicit `withdraw_reward` path releases it.
 
-[![Historical live app](https://img.shields.io/badge/historical-v2.1.1-6b7280)](https://contentbounty.vercel.app)
+[![Live app (v3.0, Studionet)](https://img.shields.io/badge/live-v3.0-studionet-0A33F4C)](https://contentbounty.vercel.app)
 [![CI](https://github.com/unifyWeb3/contentbounty/actions/workflows/ci.yml/badge.svg)](https://github.com/unifyWeb3/contentbounty/actions/workflows/ci.yml)
 [![GenLayer](https://img.shields.io/badge/GenLayer-Intelligent%20Contract-6d5dfc)](https://docs.genlayer.com/)
 [![Vue 3](https://img.shields.io/badge/Vue-3-42b883)](https://vuejs.org/)
