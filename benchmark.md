@@ -150,8 +150,8 @@ produced §1.2. The comparison base is Milestone 1 (`baf0998`).
 
 | Metric | Milestone 1 | **Milestone v2** | Delta | Multiple |
 |---|---:|---:|---:|---:|
-| Files changed in the milestone | 29 | **68** | +39 | ×2.3 |
-| Lines added / removed | +6 420 / −667 | **+16 019 / −2 664** | +9 599 net | ×2.4 |
+| Files changed in the milestone | 29 | **82** | +53 | ×2.8 |
+| Lines added / removed | +6 420 / −667 | **+21 911 / −2 884** | +13 274 net | ×3.4 |
 | Contract source bytes (bounty) | 81 035 | **131 922** | +50 887 | ×1.6 |
 | Contract source bytes (both files) | 81 035 | **155 125** | +74 090 | **×1.9** |
 | Contract source lines (bounty) | 1 807 | **2 971** | +1 164 | ×1.6 |
@@ -263,7 +263,7 @@ Against Milestone 1's 800-point baseline, the delivered milestone is:
 * **×3.7** the documented live transaction hashes (74 vs 20);
 * **×4** the live deployments (4 vs 1);
 * **×1.9** the contract source size (155 125 vs 81 035 bytes);
-* **×2.4** the repository delta size (+16 019 lines vs +6 420).
+* **×3.4** the repository delta size (+21 911 lines vs +6 420).
 
 The composite multiple on the dimensions that describe *independently
 verifiable mechanisms* is **×2.9**, below the ≈5× target, and that is stated

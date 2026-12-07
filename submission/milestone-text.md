@@ -134,7 +134,7 @@ limits: studionet is temporary and its gen is faucet-simulated; this proves mech
 
 | What | How |
 |---|---|
-| The milestone is new work, not a resubmission | `git diff --stat milestone-1..v2` — 68 files, +16 019 / −2 664 lines; `docs/MILESTONE-2.md` §1 |
+| The milestone is new work, not a resubmission | `git diff --stat milestone-1..v2` — 82 files, +21 911 / −2 884 lines; `docs/MILESTONE-2.md` §1 |
 | The deployed code is the repository code | `node scripts/verify_deployment.mjs --network studionet --bounty 0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6 --registry 0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE` → `allByteIdentical: true` |
 | The same bytes are on both networks | the same command with `--network studioDevnet`; the bounty digest `d1d9a748…e8a05` is identical on both |
 | The registry resolves finalized state and degrades correctly | `resolve_bounty(6)` → `SOURCE_UNAVAILABLE` / `BOUNTY_NOT_FOUND` on both networks |
