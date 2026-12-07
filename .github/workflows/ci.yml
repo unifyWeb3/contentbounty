@@ -50,10 +50,22 @@ jobs:
           GENVM_REPO: genlayerlabs/genvm
         run: npm run check:contract
 
+      - name: Full semantic registry lint
+        env:
+          GENVM_VERSION: v0.2.16
+          GENVM_SOURCE_MODE: release
+          GENVM_REPO: genlayerlabs/genvm
+        run: npm run check:contract:registry
+
       - name: Direct Mode contract tests
         env:
           GENVM_PY_STD_SOURCE: ${{ github.workspace }}/.genvm/runners/genlayer-py-std
         run: npm run test:contract -- --quiet
+
+      - name: Direct Mode registry tests
+        env:
+          GENVM_PY_STD_SOURCE: ${{ github.workspace }}/.genvm/runners/genlayer-py-std
+        run: npm run test:contract:registry -- --quiet
 
       - name: Evidence preparation tests
         run: npm run test:evidence -- --quiet
@@ -70,13 +82,17 @@ jobs:
       - name: Live evidence hosting tests
         run: npm run test:hosting
 
+      - name: Tooling tests (index exporter, deployment verifier, contract vocabulary)
+        run: npm run test:tooling
+
       - name: Frontend classifier and configuration tests
         run: npm --prefix frontend test
 
       - name: Frontend typecheck and production build
         env:
           VITE_GENLAYER_NETWORK: studionet
-          VITE_CONTRACT_ADDRESS: '0x12F6A5654fd0496951cd11976D2ebFa2cB4417Da'
+          VITE_CONTRACT_ADDRESS: '0xA33F4C11D6987B3FCA7D256834Fb51C69Ac2C7a6'
+          VITE_REGISTRY_ADDRESS: '0xAB7432368A0B34D1E53eAde588bF0fFE4fdbc3FE'
         run: npm run build:frontend
 
       - name: Verify authoritative address and reject historical bundle address
