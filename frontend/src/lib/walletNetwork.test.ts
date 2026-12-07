@@ -82,17 +82,17 @@ function referenceFor(chain: GenLayerChain, options: ProviderOptions = {}): RpcR
 }
 
 describe('verifyInjectedWalletNetwork', () => {
-  it('verifies a correct Studionet provider through code and getContracts', async () => {
+  it('accepts a unique-chain network on the chain ID alone', async () => {
+    const reference = vi.fn(async () => {
+      throw new Error('the reference RPC must not be called for a unique chain id')
+    })
     await expect(verifyInjectedWalletNetwork(
-      providerFor(studionet),
+      providerFor(studionet, { failMethod: 'eth_getCode' }),
       'studionet',
       studionet,
-      referenceFor(studionet),
-    )).resolves.toMatchObject({
-      chainId: '0xf22f',
-      consensusAddress: studionet.consensusMainContract!.address,
-      consensusProbe: 'getContracts',
-    })
+      reference,
+    )).resolves.toEqual({ chainId: '0xf22f' })
+    expect(reference).not.toHaveBeenCalled()
   })
 
   it('verifies equal latest-common history plus matching bytecode and probe', async () => {

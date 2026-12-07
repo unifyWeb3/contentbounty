@@ -9,8 +9,15 @@ export type RpcRequest = (method: string, params?: unknown[]) => Promise<unknown
 
 export interface WalletNetworkVerification {
   chainId: string
-  consensusAddress: string
-  consensusProbe: 'VERSION' | 'getContracts'
+  /**
+   * Set only for a chain whose id is shared with another network. The Studio
+   * networks expose their consensus system contract through GenVM, not as EVM
+   * bytecode, so `eth_getCode` returns `0x` there and the probe is not
+   * applicable. On chain 4221 the probe is what distinguishes the two
+   * networks that answer to the same id.
+   */
+  consensusAddress?: string
+  consensusProbe?: 'VERSION' | 'getContracts'
   consensusVersion?: string
   referenceConsensusVersion?: string
   latestCommonBlockNumber?: string
@@ -315,6 +322,9 @@ export async function verifyInjectedWalletNetwork(
     )
   }
 
+  const verification: WalletNetworkVerification = { chainId: current }
+  if (chain.id !== SHARED_TESTNET_CHAIN_ID) return verification
+
   const consensusAddress = chain.consensusMainContract?.address
   if (!consensusAddress) {
     throw new WalletNetworkPreflightError(
@@ -322,63 +332,49 @@ export async function verifyInjectedWalletNetwork(
       `The selected ${networkSelector} SDK chain has no consensus contract. No transaction was sent.`,
     )
   }
-  const verification: WalletNetworkVerification = {
-    chainId: current,
-    consensusAddress,
-    consensusProbe: consensusProbe(chain).functionName,
+  verification.consensusAddress = consensusAddress
+  verification.consensusProbe = consensusProbe(chain).functionName
+  const comparison = await verifySharedChainHistory(
+    provider,
+    networkSelector,
+    chain,
+    referenceRequest,
+  )
+  const walletIdentity = await readConsensusIdentity(
+    (method, params) => providerRequest(provider, method, params, networkSelector),
+    networkSelector,
+    chain,
+    comparison.latestCommonBlockNumber,
+    'injected',
+  )
+  const officialIdentity = await readConsensusIdentity(
+    (method, params) => officialRequest(referenceRequest, method, params, networkSelector),
+    networkSelector,
+    chain,
+    comparison.latestCommonBlockNumber,
+    'official',
+  )
+  if (walletIdentity.code !== officialIdentity.code) {
+    throw new WalletNetworkPreflightError(
+      'CONSENSUS_IDENTITY_MISMATCH',
+      `The wallet's Bradbury consensus bytecode does not match the official Bradbury RPC at latest common block ${comparison.latestCommonBlockNumber}. Identical chain history is treated as equivalent execution state only when this contract identity also matches. ${sharedChainInstruction(networkSelector, chain)}`,
+    )
   }
-  if (chain.id === SHARED_TESTNET_CHAIN_ID) {
-    const comparison = await verifySharedChainHistory(
-      provider,
-      networkSelector,
-      chain,
-      referenceRequest,
+  if (walletIdentity.probeResult !== officialIdentity.probeResult) {
+    throw new WalletNetworkPreflightError(
+      'CONSENSUS_IDENTITY_MISMATCH',
+      `The wallet's Bradbury consensus ABI probe does not match the official Bradbury RPC at latest common block ${comparison.latestCommonBlockNumber}. ${sharedChainInstruction(networkSelector, chain)}`,
     )
-    const walletIdentity = await readConsensusIdentity(
-      (method, params) => providerRequest(provider, method, params, networkSelector),
-      networkSelector,
-      chain,
-      comparison.latestCommonBlockNumber,
-      'injected',
-    )
-    const officialIdentity = await readConsensusIdentity(
-      (method, params) => officialRequest(referenceRequest, method, params, networkSelector),
-      networkSelector,
-      chain,
-      comparison.latestCommonBlockNumber,
-      'official',
-    )
-    if (walletIdentity.code !== officialIdentity.code) {
-      throw new WalletNetworkPreflightError(
-        'CONSENSUS_IDENTITY_MISMATCH',
-        `The wallet's Bradbury consensus bytecode does not match the official Bradbury RPC at latest common block ${comparison.latestCommonBlockNumber}. Identical chain history is treated as equivalent execution state only when this contract identity also matches. ${sharedChainInstruction(networkSelector, chain)}`,
-      )
-    }
-    if (walletIdentity.probeResult !== officialIdentity.probeResult) {
-      throw new WalletNetworkPreflightError(
-        'CONSENSUS_IDENTITY_MISMATCH',
-        `The wallet's Bradbury consensus ABI probe does not match the official Bradbury RPC at latest common block ${comparison.latestCommonBlockNumber}. ${sharedChainInstruction(networkSelector, chain)}`,
-      )
-    }
-    verification.consensusVersion = walletIdentity.consensusVersion
-    verification.referenceConsensusVersion = officialIdentity.consensusVersion
-    verification.latestCommonBlockNumber = comparison.latestCommonBlockNumber
-    verification.latestCommonBlockHash = comparison.latestCommonBlockHash
-    verification.confirmedBlockNumber = comparison.confirmedBlockNumber
-    verification.confirmedBlockHash = comparison.confirmedBlockHash
-    verification.comparedBlockNumber = comparison.latestCommonBlockNumber
-    verification.comparedBlockHash = comparison.latestCommonBlockHash
-    verification.comparedHeadLag = comparison.headLag
-  } else {
-    const identity = await readConsensusIdentity(
-      (method, params) => providerRequest(provider, method, params, networkSelector),
-      networkSelector,
-      chain,
-      'latest',
-      'injected',
-    )
-    verification.consensusVersion = identity.consensusVersion
   }
+  verification.consensusVersion = walletIdentity.consensusVersion
+  verification.referenceConsensusVersion = officialIdentity.consensusVersion
+  verification.latestCommonBlockNumber = comparison.latestCommonBlockNumber
+  verification.latestCommonBlockHash = comparison.latestCommonBlockHash
+  verification.confirmedBlockNumber = comparison.confirmedBlockNumber
+  verification.confirmedBlockHash = comparison.confirmedBlockHash
+  verification.comparedBlockNumber = comparison.latestCommonBlockNumber
+  verification.comparedBlockHash = comparison.latestCommonBlockHash
+  verification.comparedHeadLag = comparison.headLag
   return verification
 }
 
